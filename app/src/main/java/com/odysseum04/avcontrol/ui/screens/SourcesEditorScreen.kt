@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,49 +39,53 @@ import androidx.compose.ui.unit.dp
 import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.Catalog
 import com.odysseum04.avcontrol.R
+import com.odysseum04.avcontrol.ui.components.Field
 import com.odysseum04.avcontrol.ui.components.RoundButton
-import com.odysseum04.avcontrol.ui.components.icon
-import com.odysseum04.avcontrol.ui.theme.Hifi
+import com.odysseum04.avcontrol.ui.components.SourceIcon
+import com.odysseum04.avcontrol.ui.theme.Av
+import com.odysseum04.avcontrol.ui.theme.AvType
 
 /** Rename sources to match what is plugged in, and hide the unused ones. */
 @Composable
 fun SourcesEditorScreen(vm: AvrViewModel, onBack: () -> Unit) {
+    val c = Av.colors
     var confirmReset by remember { mutableStateOf(false) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(Hifi.Ink)
+            .background(c.bg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 44.dp, onClick = onBack)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(stringResource(R.string.edit_sources), style = MaterialTheme.typography.titleLarge, color = Hifi.Text)
-                Text(stringResource(R.string.edit_sources_hint), style = MaterialTheme.typography.bodySmall, color = Hifi.Muted)
-            }
-            RoundButton(Icons.Rounded.RestartAlt, stringResource(R.string.reset), enabled = true, size = 44.dp) { confirmReset = true }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            RoundButton(Icons.Rounded.RestartAlt, stringResource(R.string.reset), enabled = true, size = 48.dp) { confirmReset = true }
         }
+        Text(stringResource(R.string.section_sources), style = AvType.page, color = c.text, modifier = Modifier.padding(top = 12.dp))
+        Text(
+            stringResource(R.string.edit_sources_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.muted,
+            modifier = Modifier.padding(top = 2.dp, bottom = 16.dp),
+        )
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             items(Catalog.sources, key = { it.id }) { src ->
                 val hidden = src.id in vm.hiddenInputs
                 var name by remember(src.id) { mutableStateOf(vm.customInputNames[src.id].orEmpty()) }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Hifi.Panel)
-                        .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(c.surface)
+                        .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(src.kind.icon(), null, tint = if (hidden) Hifi.Faint else Hifi.Muted, modifier = Modifier.size(22.dp))
+                    SourceIcon(src, enabled = !hidden, modifier = Modifier.padding(top = 4.dp))
                     Spacer(Modifier.width(12.dp))
                     Field(
                         value = name,
@@ -101,7 +103,8 @@ fun SourcesEditorScreen(vm: AvrViewModel, onBack: () -> Unit) {
                         stringResource(if (hidden) R.string.show_source else R.string.hide_source),
                         enabled = true,
                         size = 44.dp,
-                        active = !hidden,
+                        container = c.surface,
+                        content = if (hidden) c.faint else c.hue,
                     ) { vm.toggleSourceHidden(src.id) }
                 }
             }
@@ -112,15 +115,15 @@ fun SourcesEditorScreen(vm: AvrViewModel, onBack: () -> Unit) {
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            containerColor = Hifi.Panel,
-            title = { Text(stringResource(R.string.reset_sources_title), color = Hifi.Text) },
-            text = { Text(stringResource(R.string.reset_sources_body), color = Hifi.Muted) },
+            containerColor = c.surface,
+            title = { Text(stringResource(R.string.reset_sources_title), color = c.text) },
+            text = { Text(stringResource(R.string.reset_sources_body), color = c.muted) },
             confirmButton = {
                 TextButton(onClick = { vm.resetSources(); confirmReset = false; onBack() }) {
-                    Text(stringResource(R.string.reset), color = Hifi.Danger)
+                    Text(stringResource(R.string.reset), color = c.danger)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel), color = Hifi.Muted) } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel), color = c.muted) } },
         )
     }
 }

@@ -1,7 +1,5 @@
 package com.odysseum04.avcontrol.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,23 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,63 +35,48 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.DiscoveredReceiver
 import com.odysseum04.avcontrol.R
 import com.odysseum04.avcontrol.ReceiverProfile
-import com.odysseum04.avcontrol.ui.components.Dot
-import com.odysseum04.avcontrol.ui.components.PillButton
+import com.odysseum04.avcontrol.ui.components.Badge
+import com.odysseum04.avcontrol.ui.components.Field
+import com.odysseum04.avcontrol.ui.components.Group
+import com.odysseum04.avcontrol.ui.components.NavRow
 import com.odysseum04.avcontrol.ui.components.RoundButton
-import com.odysseum04.avcontrol.ui.components.rememberFullSheetState
+import com.odysseum04.avcontrol.ui.components.RowIcon
 import com.odysseum04.avcontrol.ui.components.Segmented
-import com.odysseum04.avcontrol.ui.theme.Hifi
+import com.odysseum04.avcontrol.ui.components.rememberFullSheetState
+import com.odysseum04.avcontrol.ui.theme.Av
 
 /** Bottom sheet opened from the receiver name: switch, edit, add or discover receivers. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReceiversSheet(vm: AvrViewModel, onDismiss: () -> Unit) {
+    val c = Av.colors
     var editing by remember { mutableStateOf<ReceiverProfile?>(null) }
     var adding by remember { mutableStateOf(false) }
 
     DisposableEffect(Unit) { onDispose { vm.stopDiscovery() } }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberFullSheetState(),
-        containerColor = Hifi.Panel,
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState(), containerColor = c.bg) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
+                .padding(bottom = 24.dp),
         ) {
-            Text(stringResource(R.string.receivers_title), style = MaterialTheme.typography.titleLarge, color = Hifi.Text)
-            Spacer(Modifier.height(12.dp))
-
-            vm.profiles.forEach { p ->
-                ProfileRow(
-                    profile = p,
-                    active = p.id == vm.activeProfile?.id,
-                    onSelect = {
-                        if (p.id != vm.activeProfile?.id) vm.selectProfile(p.id)
-                        onDismiss()
-                    },
-                    onEdit = { editing = p },
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            DiscoveryBlock(vm, onPicked = onDismiss)
-            Spacer(Modifier.height(8.dp))
-            PillButton(stringResource(R.string.add_manually), icon = Icons.Rounded.Add, modifier = Modifier.fillMaxWidth()) { adding = true }
+            Text(stringResource(R.string.receivers_title), style = MaterialTheme.typography.titleLarge, color = c.text)
+            Spacer(Modifier.height(14.dp))
+            ReceiversGroup(vm, onPicked = onDismiss, onEdit = { editing = it }, onAdd = { adding = true })
         }
     }
 
@@ -112,80 +90,134 @@ fun ReceiversSheet(vm: AvrViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * Known receivers, a network search with its results, and manual entry, in one group. Used in
+ * Settings, in the receivers sheet and on the welcome screen.
+ */
 @Composable
-fun ProfileRow(profile: ReceiverProfile, active: Boolean, onSelect: () -> Unit, onEdit: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (active) Hifi.PhosphorDim else Hifi.Raised)
-            .clickable(onClick = onSelect)
-            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Rounded.Speaker, null, tint = if (active) Hifi.Phosphor else Hifi.Muted, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(profile.name.ifBlank { profile.host }, style = MaterialTheme.typography.bodyLarge, color = Hifi.Text)
-            Text("${profile.host}:${profile.port}", style = MaterialTheme.typography.bodySmall, color = Hifi.Muted)
-        }
-        if (active) Icon(Icons.Rounded.Check, stringResource(R.string.active_receiver), tint = Hifi.Phosphor, modifier = Modifier.size(20.dp))
-        RoundButton(Icons.Rounded.Edit, stringResource(R.string.edit), enabled = true, size = 40.dp, onClick = onEdit)
-    }
-}
-
-/** "Search the network" button and its live results. Used in the sheet and on the welcome screen. */
-@Composable
-fun DiscoveryBlock(vm: AvrViewModel, onPicked: () -> Unit = {}) {
+fun ReceiversGroup(
+    vm: AvrViewModel,
+    onPicked: () -> Unit,
+    onEdit: (ReceiverProfile) -> Unit,
+    onAdd: () -> Unit,
+) {
+    val c = Av.colors
+    val state by vm.client.state.collectAsStateWithLifecycle()
     var searched by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton(
-            text = stringResource(if (vm.isDiscovering) R.string.searching else R.string.search_network),
-            icon = if (vm.isDiscovering) null else Icons.Rounded.Search,
-            emphasis = true,
+
+    Group {
+        vm.profiles.forEach { p ->
+            val active = p.id == vm.activeProfile?.id
+            ProfileRow(
+                profile = p,
+                active = active,
+                connected = active && state.connected,
+                onSelect = {
+                    if (!active) vm.selectProfile(p.id)
+                    onPicked()
+                },
+                onEdit = { onEdit(p) },
+            )
+        }
+        NavRow(
+            stringResource(if (vm.isDiscovering) R.string.searching else R.string.search_network),
+            subtitle = when {
+                vm.isDiscovering -> stringResource(R.string.searching_hint)
+                searched && vm.discovered.isEmpty() -> stringResource(R.string.search_nothing)
+                else -> null
+            },
+            icon = Icons.Rounded.Search,
             enabled = !vm.isDiscovering,
-            modifier = Modifier.fillMaxWidth(),
+            trailing = if (vm.isDiscovering) {
+                { CircularProgressIndicator(color = c.hue, strokeWidth = 2.dp, modifier = Modifier.size(20.dp)) }
+            } else null,
         ) {
             searched = true
             vm.startDiscovery()
         }
-        if (vm.isDiscovering) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
-                CircularProgressIndicator(color = Hifi.Phosphor, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.searching_hint), style = MaterialTheme.typography.bodySmall, color = Hifi.Muted)
+        vm.discovered.forEach { r ->
+            DiscoveredRow(r, known = vm.profiles.any { it.host == r.ip }) {
+                vm.useDiscovered(r)
+                onPicked()
             }
         }
-        vm.discovered.forEach { r -> DiscoveredRow(r, known = vm.profiles.any { it.host == r.ip }) { vm.useDiscovered(r); onPicked() } }
-        if (searched && !vm.isDiscovering && vm.discovered.isEmpty()) {
-            Text(stringResource(R.string.search_nothing), style = MaterialTheme.typography.bodySmall, color = Hifi.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+        NavRow(stringResource(R.string.add_receiver), icon = Icons.Rounded.Add, trailing = null, onClick = onAdd)
+    }
+}
+
+@Composable
+private fun ProfileRow(
+    profile: ReceiverProfile,
+    active: Boolean,
+    connected: Boolean,
+    onSelect: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val c = Av.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect)
+            .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowIcon(Icons.Rounded.Speaker)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                profile.name.ifBlank { profile.host },
+                style = MaterialTheme.typography.titleMedium,
+                color = c.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.host_port, profile.host, profile.port),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
+        if (active) {
+            Spacer(Modifier.width(8.dp))
+            Badge(stringResource(if (connected) R.string.status_connected else R.string.badge_active))
+        }
+        RoundButton(
+            Icons.Rounded.Edit,
+            stringResource(R.string.edit_receiver),
+            enabled = true,
+            size = 44.dp,
+            container = Color.Transparent,
+            content = c.muted,
+            onClick = onEdit,
+        )
     }
 }
 
 @Composable
 private fun DiscoveredRow(r: DiscoveredReceiver, known: Boolean, onClick: () -> Unit) {
+    val c = Av.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, Hifi.Phosphor.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Dot(Hifi.Phosphor)
+        RowIcon(Icons.Rounded.Wifi)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(r.name, style = MaterialTheme.typography.bodyLarge, color = Hifi.Text)
-            Text("${r.model}  ${r.ip}:${r.port}", style = MaterialTheme.typography.bodySmall, color = Hifi.Muted)
+            Text(r.name, style = MaterialTheme.typography.titleMedium, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${r.model}  " + stringResource(R.string.host_port, r.ip, r.port),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(
-            stringResource(if (known) R.string.connect else R.string.add),
-            style = MaterialTheme.typography.labelLarge,
-            color = Hifi.Phosphor,
-        )
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(if (known) R.string.connect else R.string.add), style = MaterialTheme.typography.labelLarge, color = c.hue)
     }
 }
 
@@ -196,6 +228,7 @@ fun ProfileEditorDialog(
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
 ) {
+    val c = Av.colors
     val defaultName = stringResource(R.string.default_receiver_name)
     var name by rememberSaveable { mutableStateOf(initial?.name ?: defaultName) }
     var host by rememberSaveable { mutableStateOf(initial?.host.orEmpty()) }
@@ -210,8 +243,8 @@ fun ProfileEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Hifi.Panel,
-        title = { Text(stringResource(if (initial == null) R.string.add_receiver else R.string.edit_receiver), color = Hifi.Text) },
+        containerColor = c.surface,
+        title = { Text(stringResource(if (initial == null) R.string.add_receiver else R.string.edit_receiver), color = c.text) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field(name, { name = it }, stringResource(R.string.field_name))
@@ -222,8 +255,16 @@ fun ProfileEditorDialog(
                     placeholder = "192.168.1.50",
                     keyboard = KeyboardType.Uri,
                 )
-                Text(stringResource(R.string.field_port), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
-                Segmented(listOf("8102", "23"), selected = if (port23) 1 else 0) { port23 = it == 1; testResult = null }
+                Text(stringResource(R.string.field_port), style = MaterialTheme.typography.labelMedium, color = c.muted)
+                Segmented(
+                    listOf("8102", "23"),
+                    selected = if (port23) 1 else 0,
+                    height = 44.dp,
+                    container = c.raised,
+                    selectedContainer = c.hue,
+                    selectedContent = c.onHue,
+                    textStyle = MaterialTheme.typography.labelLarge,
+                ) { port23 = it == 1; testResult = null }
                 Field(
                     mac,
                     { mac = it },
@@ -232,28 +273,26 @@ fun ProfileEditorDialog(
                     supporting = if (macValid) stringResource(R.string.field_mac_hint) else stringResource(R.string.field_mac_invalid),
                     isError = !macValid,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(
-                        enabled = host.isNotBlank() && !testing,
-                        onClick = {
-                            testing = true
-                            vm.testConnection(host, if (port23) 23 else 8102) { ok, msg ->
-                                testing = false
-                                testResult = ok to msg
-                            }
-                        },
-                    ) { Text(stringResource(if (testing) R.string.testing else R.string.test_connection), color = Hifi.Phosphor) }
-                }
+                TextButton(
+                    enabled = host.isNotBlank() && !testing,
+                    onClick = {
+                        testing = true
+                        vm.testConnection(host, if (port23) 23 else 8102) { ok, msg ->
+                            testing = false
+                            testResult = ok to msg
+                        }
+                    },
+                ) { Text(stringResource(if (testing) R.string.testing else R.string.test_connection), color = c.hue) }
                 testResult?.let { (ok, msg) ->
                     Text(
                         if (ok) stringResource(R.string.test_ok, msg) else stringResource(R.string.test_failed, msg),
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (ok) Hifi.Phosphor else Hifi.Danger,
+                        color = if (ok) c.hue else c.danger,
                     )
                 }
                 if (initial != null && vm.profiles.size > 1) {
                     TextButton(onClick = { confirmDelete = true }) {
-                        Text(stringResource(R.string.delete_receiver), color = Hifi.Danger)
+                        Text(stringResource(R.string.delete_receiver), color = c.danger)
                     }
                 }
             }
@@ -271,59 +310,25 @@ fun ProfileEditorDialog(
                     vm.saveProfile(profile, makeActive = initial == null)
                     onSaved()
                 },
-            ) { Text(stringResource(R.string.save), color = if (canSave) Hifi.Phosphor else Hifi.Faint) }
+            ) { Text(stringResource(R.string.save), color = if (canSave) c.hue else c.faint) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = Hifi.Muted) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = c.muted) } },
     )
 
     if (confirmDelete && initial != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            containerColor = Hifi.Panel,
-            title = { Text(stringResource(R.string.delete_receiver_title, initial.name.ifBlank { initial.host }), color = Hifi.Text) },
-            text = { Text(stringResource(R.string.delete_receiver_body), color = Hifi.Muted) },
+            containerColor = c.surface,
+            title = { Text(stringResource(R.string.delete_receiver_title, initial.name.ifBlank { initial.host }), color = c.text) },
+            text = { Text(stringResource(R.string.delete_receiver_body), color = c.muted) },
             confirmButton = {
                 TextButton(onClick = { vm.deleteProfile(initial.id); confirmDelete = false; onSaved() }) {
-                    Text(stringResource(R.string.delete), color = Hifi.Danger)
+                    Text(stringResource(R.string.delete), color = c.danger)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel), color = Hifi.Muted) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel), color = c.muted) } },
         )
     }
 }
 
 private val MAC_REGEX = Regex("^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$")
-
-@Composable
-fun Field(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    placeholder: String? = null,
-    supporting: String? = null,
-    isError: Boolean = false,
-    keyboard: KeyboardType = KeyboardType.Text,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it, color = Hifi.Faint) } },
-        supportingText = supporting?.let { { Text(it) } },
-        isError = isError,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Hifi.Phosphor,
-            unfocusedBorderColor = Hifi.Line,
-            focusedLabelColor = Hifi.Phosphor,
-            unfocusedLabelColor = Hifi.Muted,
-            cursorColor = Hifi.Phosphor,
-            focusedTextColor = Hifi.Text,
-            unfocusedTextColor = Hifi.Text,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    )
-}

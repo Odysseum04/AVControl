@@ -48,7 +48,8 @@ import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.R
 import com.odysseum04.avcontrol.ui.components.PillButton
 import com.odysseum04.avcontrol.ui.components.RoundButton
-import com.odysseum04.avcontrol.ui.theme.Hifi
+import com.odysseum04.avcontrol.ui.theme.Av
+import com.odysseum04.avcontrol.ui.theme.AvType
 
 /** Raw protocol log and a field to send any command. For troubleshooting. */
 @Composable
@@ -56,6 +57,7 @@ fun ConsoleScreen(vm: AvrViewModel, onBack: () -> Unit) {
     val log by vm.client.log.collectAsStateWithLifecycle()
     val state by vm.client.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val c = Av.colors
     var text by remember { mutableStateOf("") }
 
     LaunchedEffect(log.size) { if (log.isNotEmpty()) listState.animateScrollToItem(log.lastIndex) }
@@ -70,20 +72,21 @@ fun ConsoleScreen(vm: AvrViewModel, onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .background(Hifi.Ink)
+            .background(c.bg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 44.dp, onClick = onBack)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(stringResource(R.string.console), style = MaterialTheme.typography.titleLarge, color = Hifi.Text)
-                Text(stringResource(R.string.console_legend), style = MaterialTheme.typography.bodySmall, color = Hifi.Muted)
-            }
-            RoundButton(Icons.Rounded.DeleteSweep, stringResource(R.string.console_clear), enabled = log.isNotEmpty(), size = 44.dp) { vm.client.clearLog() }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, onClick = onBack)
+            Spacer(Modifier.weight(1f))
+            RoundButton(Icons.Rounded.DeleteSweep, stringResource(R.string.console_clear), enabled = log.isNotEmpty(), size = 48.dp) { vm.client.clearLog() }
+        }
+        Column {
+            Text(stringResource(R.string.console), style = AvType.page, color = c.text)
+            Text(stringResource(R.string.console_legend), style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp))
         }
 
         LazyColumn(
@@ -91,23 +94,23 @@ fun ConsoleScreen(vm: AvrViewModel, onBack: () -> Unit) {
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Hifi.Glass)
-                .padding(12.dp),
+                .clip(RoundedCornerShape(24.dp))
+                .background(c.surface)
+                .padding(16.dp),
         ) {
             items(log, key = { it.id }) { l ->
                 Text(
                     (if (l.outgoing) "→ " else "← ") + l.text,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
-                    color = if (l.outgoing) Hifi.Coral else Hifi.Phosphor,
+                    color = if (l.outgoing) c.hue else c.text,
                 )
             }
         }
 
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("?P", "?V", "?M", "?F", "?S", "?FL", "?AP", "?ZV", "?TO", "?BA", "?TR", "?GAH").forEach { cmd ->
-                PillButton(cmd, enabled = state.connected) { vm.client.send(cmd) }
+                PillButton(cmd, enabled = state.connected, height = 40.dp) { vm.client.send(cmd) }
             }
         }
 
@@ -115,18 +118,18 @@ fun ConsoleScreen(vm: AvrViewModel, onBack: () -> Unit) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.uppercase() },
-                placeholder = { Text(stringResource(R.string.console_placeholder), color = Hifi.Faint) },
+                placeholder = { Text(stringResource(R.string.console_placeholder), color = c.faint) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { submit() }),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Hifi.Phosphor,
-                    unfocusedBorderColor = Hifi.Line,
-                    cursorColor = Hifi.Phosphor,
-                    focusedTextColor = Hifi.Text,
-                    unfocusedTextColor = Hifi.Text,
+                    focusedBorderColor = c.hue,
+                    unfocusedBorderColor = c.line,
+                    cursorColor = c.hue,
+                    focusedTextColor = c.text,
+                    unfocusedTextColor = c.text,
                 ),
                 modifier = Modifier.weight(1f),
             )

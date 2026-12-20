@@ -2,6 +2,7 @@ package com.odysseum04.avcontrol
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -33,6 +34,8 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     var simpleMode by mutableStateOf(store.simpleMode)
         private set
     var phoneSource by mutableStateOf(store.phoneSource)
+        private set
+    var themeMode by mutableIntStateOf(store.themeMode)
         private set
     var customInputNames: Map<String, String> by mutableStateOf(store.customInputNames())
         private set
@@ -188,6 +191,7 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     fun updateAutoReconnect(v: Boolean) { autoReconnect = v; store.autoReconnect = v; client.autoReconnect = v }
     fun updateSimpleMode(v: Boolean) { simpleMode = v; store.simpleMode = v }
     fun updatePhoneSource(id: String) { phoneSource = id; store.phoneSource = id }
+    fun updateThemeMode(mode: Int) { themeMode = mode; store.themeMode = mode }
 
     // ------------------------------------------------------------------ sources
 
