@@ -43,17 +43,23 @@ object Catalog {
         Source("15", "DVR/BDR", SourceKind.BOX),
         Source("19", "HDMI 1", SourceKind.HDMI),
         Source("20", "HDMI 2", SourceKind.HDMI),
+        Source("21", "HDMI 3", SourceKind.HDMI),
+        Source("22", "HDMI 4", SourceKind.HDMI),
+        Source("23", "HDMI 5", SourceKind.HDMI),
         Source("01", "CD", SourceKind.CD),
         Source("02", "Tuner", SourceKind.TUNER),
         Source("17", "iPod/USB", SourceKind.USB),
-        Source("26", "Net radio", SourceKind.NETWORK),
+        Source("38", "Internet radio", SourceKind.NETWORK),
         Source("44", "Media server", SourceKind.NETWORK),
         Source("45", "Favorites", SourceKind.NETWORK),
         Source("33", "Adapter port", SourceKind.BLUETOOTH),
     )
 
-    /** Sources that can feed Zone 2 on the VSX-922 (no HDMI / BD in the second zone). */
-    val zone2SourceIds: List<String> = listOf("04", "05", "06", "15", "01", "02", "17", "26", "44", "45", "33")
+    /**
+     * Sources that can feed Zone 2 on the VSX-922 (Pioneer FY13 command list, "**ZS"). Zone 2 is an analogue
+     * output on this model: HDMI, BD, network and iPod/USB sources are refused with E06.
+     */
+    val zone2SourceIds: List<String> = listOf("04", "05", "06", "15", "01", "02", "33")
 
     private val networkIds = setOf("26", "38", "41", "44", "45", "53")
 
@@ -78,19 +84,35 @@ object Catalog {
 
     // ------------------------------------------------------------------ listening modes
 
+    // Codes from the "Listening Modes" sheet of Pioneer's FY13 command list, VSX-922 columns.
     val standardModes: List<Pair<String, String>> = listOf(
-        "0006" to "Auto surround", "0001" to "Stereo", "0010" to "Standard",
+        "0006" to "Auto surround", "0009" to "Stereo", "0010" to "Standard",
         "0112" to "Extended stereo", "0007" to "Direct", "0008" to "Pure Direct",
     )
 
     val advancedModes: List<Pair<String, String>> = listOf(
-        "0101" to "Action", "0102" to "Drama", "0103" to "Sci-Fi",
-        "0105" to "Ent. show", "0109" to "Sports", "0110" to "Classical",
-        "0111" to "Rock/Pop",
+        "0101" to "Action", "0103" to "Drama", "0102" to "Sci-Fi",
+        "0105" to "Mono film", "0104" to "Ent. show", "0106" to "Expanded",
+        "0116" to "TV surround", "0118" to "Adv. game", "0117" to "Sports",
+        "0107" to "Classical", "0110" to "Rock/Pop", "0109" to "Unplugged",
+    )
+
+    /** Other modes the receiver can report (set from its own remote or picked automatically). */
+    private val otherModeNames: Map<String, String> = mapOf(
+        "0001" to "Stereo", "0005" to "Auto / Direct", "0100" to "Advanced surround",
+        "0012" to "Pro Logic", "0013" to "PLII Movie", "0014" to "PLII Music", "0015" to "PLII Game",
+        "0018" to "PLIIx Movie", "0019" to "PLIIx Music", "0020" to "PLIIx Game", "0031" to "PLIIz Height",
+        "0032" to "Wide surr. movie", "0033" to "Wide surr. music", "0016" to "Neo:6 Cinema", "0017" to "Neo:6 Music",
+        "0021" to "Multi-ch", "0022" to "Multi-ch + EX", "0023" to "Multi-ch + PLIIx Movie",
+        "0024" to "Multi-ch + PLIIx Music", "0034" to "Multi-ch + PLIIz Height",
+        "0035" to "Multi-ch + Wide movie", "0036" to "Multi-ch + Wide music", "0025" to "DTS-ES Neo:6",
+        "0026" to "DTS-ES Matrix", "0027" to "DTS-ES Discrete", "0030" to "DTS-ES 8ch",
+        "0003" to "Front stage focus", "0004" to "Front stage wide", "0153" to "Retriever Air",
+        "0113" to "Phones surround", "0151" to "Auto level control",
     )
 
     fun modeName(id: String): String =
-        (standardModes + advancedModes).firstOrNull { it.first == id }?.second ?: "Mode $id"
+        (standardModes + advancedModes).firstOrNull { it.first == id }?.second ?: otherModeNames[id] ?: "Mode $id"
 
     // ------------------------------------------------------------------ volume & tone
 
@@ -117,7 +139,8 @@ object Catalog {
 
     // ------------------------------------------------------------------ DSP options (codes only; labels live in the UI)
 
-    val phaseControlCodes = listOf("0", "1", "2")
+    // "2IS" (Full Band Phase Control) only exists on models that have it; the VSX-922 has plain Phase Control.
+    val phaseControlCodes = listOf("0", "1")
     val dialogEnhancementCodes = listOf("0", "1", "2", "3", "4", "5")
     val mcaccMemories = (1..6).map { "$it" }
 
@@ -155,14 +178,21 @@ object Catalog {
         }
     }
 
-    /** "TQA1\"FIP\"" or "TQA01\"FIP\"" -> FIP. Class letter and preset digits are skipped. */
-    fun parseTunerStationName(raw: String): String {
+    /** Key used for preset names: class letter + preset number without padding ("B", "04" -> "B4"). */
+    fun tunerPresetKey(bandClass: String, number: String): String =
+        bandClass.uppercase() + (number.trimStart('0').ifEmpty { "0" })
+
+    /**
+     * "TQB4\"FIP     \"" -> ("B4", "FIP"). `?TQ` answers with all 63 preset names (TQA1 … TQG9), each padded to
+     * 8 characters, so the caller must keep the one that matches the current preset.
+     */
+    fun parseTunerPresetName(raw: String): Pair<String, String>? {
         val trimmed = raw.trim()
-        if (!trimmed.startsWith("TQ")) return ""
-        var payload = trimmed.drop(2)
-        if (payload.isNotEmpty() && payload[0].isLetter()) payload = payload.drop(1)
-        payload = payload.dropWhile { it.isDigit() }
-        return payload.trim().trim('"').trim()
+        if (!trimmed.startsWith("TQ") || trimmed.length < 4 || !trimmed[2].isLetter()) return null
+        val digits = trimmed.drop(3).takeWhile { it.isDigit() }
+        if (digits.isEmpty()) return null
+        val name = trimmed.drop(3 + digits.length).trim().trim('"').trim()
+        return tunerPresetKey(trimmed[2].toString(), digits) to name
     }
 
     // ------------------------------------------------------------------ on-screen display (network / USB)
@@ -184,7 +214,7 @@ object Catalog {
         return GepPayload(lineNo, dataType, text)
     }
 
-    /** `GCH` + screen type(2) + …: types 02..05 are "now playing" screens, others are lists/menus. */
+    /** `GCH` + screen type(2) + …: types 02..06 are "now playing" screens (play, pause, fwd, rev, stop). */
     fun parseScreenType(raw: String): Int? {
         val trimmed = raw.trim()
         val prefix = trimmed.take(3)
@@ -192,7 +222,7 @@ object Catalog {
         return trimmed.drop(3).take(2).toIntOrNull()
     }
 
-    fun isPlaybackScreen(screenType: Int) = screenType in 2..5
+    fun isPlaybackScreen(screenType: Int) = screenType in 2..6
 
     /** Front panel text: "FL" + 2 hex flag chars + up to 14 characters encoded as 2 hex digits each. */
     fun decodeFrontDisplay(line: String): String =

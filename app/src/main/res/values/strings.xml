@@ -95,7 +95,6 @@
     <string name="dialog_enhancement">Dialogue enhancement</string>
     <string name="off">Off</string>
     <string name="on">On</string>
-    <string name="full_band">Full band</string>
     <string name="flat">Flat</string>
     <string name="sound_retriever">Sound Retriever</string>
     <string name="sound_retriever_hint">Restores detail lost in compressed music.</string>
@@ -165,7 +164,7 @@
 
     <!-- Default source names (the receiver's own labels where they read well) -->
     <string name="source_tuner">Tuner</string>
-    <string name="source_net_radio">Net radio</string>
+    <string name="source_net_radio">Internet radio</string>
     <string name="source_media_server">Media server</string>
     <string name="source_favorites">Favorites</string>
     <string name="source_adapter">Bluetooth</string>
