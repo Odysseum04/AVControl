@@ -3,10 +3,14 @@ package com.odysseum04.avcontrol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -14,20 +18,24 @@ import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/** Where the TCP link to the receiver stands. The UI turns this into words. */
+sealed interface Link {
+    data object Idle : Link
+    data class Connecting(val host: String) : Link
+    data class Connected(val host: String, val port: Int) : Link
+    data class Reconnecting(val inSeconds: Int, val attempt: Int, val reason: String?) : Link
+    data class Failed(val reason: String?) : Link
+}
+
+/** Everything we know about the receiver. `null` means "not reported yet". */
 data class AvrState(
-    val connected: Boolean = false,
-    val connecting: Boolean = false,
-    val reconnecting: Boolean = false,
-    val reconnectCountdown: Int = 0,
-    val reconnectAttempt: Int = 0,
-    val status: String = "Not connected",
-    val host: String = "",
-    val port: Int = 0,
-    // Main Zone
+    val link: Link = Link.Idle,
+    // Main zone
     val power: Boolean? = null,
     val volume: Int? = null,
     val muted: Boolean? = null,
@@ -39,33 +47,46 @@ data class AvrState(
     val zone2Volume: Int? = null,
     val zone2Muted: Boolean? = null,
     val zone2Input: String? = null,
-    // Tone Controls
+    // Tone
     val toneOn: Boolean? = null,
-    val bass: Int? = null,     // 00 (+6dB) to 12 (-6dB), 06 = 0dB
-    val treble: Int? = null,   // 00 (+6dB) to 12 (-6dB), 06 = 0dB
+    val bass: Int? = null,     // 00 (+6 dB) .. 12 (-6 dB), 06 = 0 dB
+    val treble: Int? = null,
     // Tuner
-    val tunerBand: String? = null,         // "FM" or "AM"
-    val tunerFreqText: String? = null,     // e.g. "104.30 MHz"
-    val tunerPresetClass: String? = null,  // e.g. "A" .. "G"
-    val tunerPresetNumber: String? = null, // e.g. "01" .. "09"
+    val tunerBand: String? = null,
+    val tunerFreqText: String? = null,
+    val tunerPresetClass: String? = null,
+    val tunerPresetNumber: String? = null,
     val tunerStationName: String? = null,
-    // Media / Net Radio Metadata
+    // Network / USB metadata
     val mediaTitle: String? = null,
     val mediaArtist: String? = null,
     val mediaAlbum: String? = null,
     val mediaFormat: String? = null,
     val mediaBitrate: String? = null,
-    // Pioneer DSP Features
-    val phaseControl: String? = null,      // "0": Off, "1": On, "2": Full Band
-    val soundRetriever: Boolean? = null,   // true / false
-    val mcaccMemory: String? = null,       // "1" .. "6"
-    val dialogEnhancement: String? = null, // "0": Off, "1": Flat, "2" .. "5"
+    // DSP
+    val phaseControl: String? = null,
+    val soundRetriever: Boolean? = null,
+    val mcaccMemory: String? = null,
+    val dialogEnhancement: String? = null,
     val mcaccEq: Boolean? = null,
-    val loudness: Boolean? = null,
-)
+    val loudnessManagement: Boolean? = null,
+) {
+    val connected get() = link is Link.Connected
+    val mainReady get() = connected && power == true
+    val zone2Ready get() = connected && zone2Power == true
+}
 
 data class LogLine(val id: Long, val outgoing: Boolean, val text: String)
 
+sealed interface AvrEvent {
+    /** The receiver answered E02/E03/E04/E06…: the command is unavailable right now. */
+    data class Rejected(val code: String, val command: String?) : AvrEvent
+}
+
+/**
+ * One TCP session with a Pioneer receiver (port 8102 or 23), with automatic reconnection.
+ * Commands are queued and written one by one with a short gap, as the receiver requires.
+ */
 class AvrClient(private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(AvrState())
     val state: StateFlow<AvrState> = _state.asStateFlow()
@@ -73,100 +94,90 @@ class AvrClient(private val scope: CoroutineScope) {
     private val _log = MutableStateFlow<List<LogLine>>(emptyList())
     val log: StateFlow<List<LogLine>> = _log.asStateFlow()
 
-    @Volatile
-    var maxVolume: Int = 161
+    private val _events = MutableSharedFlow<AvrEvent>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val events: SharedFlow<AvrEvent> = _events.asSharedFlow()
 
-    var autoReconnect: Boolean = true
+    @Volatile var maxVolume: Int = Catalog.MAIN_VOLUME_ZERO_DB
+    @Volatile var autoReconnect: Boolean = true
 
-    @Volatile
-    private var socket: Socket? = null
-    @Volatile
-    private var outbox = Channel<String>(CHANNEL_CAPACITY)
-    private val jobs = CopyOnWriteArrayList<Job>()
-    private var nextId = 0L
+    @Volatile private var socket: Socket? = null
+    @Volatile private var outbox = Channel<String>(CHANNEL_CAPACITY)
+    @Volatile private var lastSent: String? = null
+    private val sessionJobs = CopyOnWriteArrayList<Job>()
+    private val logIds = AtomicLong()
 
-    @Volatile
-    private var connecting = false
-
-    private var activeHost: String = ""
-    private var activePort23First: Boolean = false
+    @Volatile private var host: String = ""
+    @Volatile private var preferredPort: Int = DEFAULT_PORT
+    @Volatile private var generation = 0L
     private var connectionJob: Job? = null
-    @Volatile
-    private var connectionGeneration = 0L
     private var reconnectJob: Job? = null
     private var backoffSec = 2
-    private var reconnectAttemptCount = 0
+    private var attempt = 0
 
-    private fun addLog(outgoing: Boolean, text: String) {
-        _log.update { (it + LogLine(nextId++, outgoing, text)).takeLast(200) }
-    }
+    // ------------------------------------------------------------------ connection
 
-    fun connect(host: String, port23First: Boolean) {
-        activeHost = host.trim()
-        activePort23First = port23First
+    fun connect(host: String, preferredPort: Int = DEFAULT_PORT) {
+        this.host = host.trim()
+        this.preferredPort = preferredPort
         cancelReconnect()
-        if (activeHost.isBlank()) {
-            disconnect(manual = true)
+        if (this.host.isBlank()) {
+            disconnect()
             return
         }
         backoffSec = 2
-        reconnectAttemptCount = 0
-        startConnectionAttempt()
+        attempt = 0
+        startAttempt()
     }
 
-    private fun startConnectionAttempt() {
+    /** Retry immediately, skipping the back-off countdown. */
+    fun retryNow() {
+        cancelReconnect()
+        if (host.isNotBlank()) startAttempt()
+    }
+
+    /** Close the link and forget the receiver state. No reconnection is scheduled. */
+    fun disconnect() {
+        cancelReconnect()
+        generation++
         connectionJob?.cancel()
-        disconnectInternal()
-        connecting = true
-        val host = activeHost
-        val port23First = activePort23First
-        val generation = ++connectionGeneration
-        _state.update {
-            it.copy(
-                connecting = true,
-                reconnecting = false,
-                reconnectCountdown = 0,
-                status = "Connecting to $activeHost...",
-            )
-        }
+        connectionJob = null
+        closeSession()
+        _state.value = AvrState()
+    }
+
+    val isLinkActive: Boolean
+        get() = _state.value.link.let { it is Link.Connected || it is Link.Connecting || it is Link.Reconnecting }
+
+    private fun startAttempt() {
+        connectionJob?.cancel()
+        closeSession()
+        val target = host
+        val gen = ++generation
+        _state.update { it.copy(link = Link.Connecting(target)) }
 
         connectionJob = scope.launch(Dispatchers.IO) {
-            val ports = if (port23First) listOf(23, 8102) else listOf(8102, 23)
-            var s: Socket? = null
+            val ports = listOf(preferredPort) + listOf(DEFAULT_PORT, TELNET_PORT).filter { it != preferredPort }
+            var opened: Socket? = null
             var lastError: String? = null
-            for (p in ports) {
+            for (port in ports) {
                 try {
-                    val candidate = Socket()
-                    candidate.connect(InetSocketAddress(host, p), 3000)
-                    candidate.tcpNoDelay = true
-                    s = candidate
+                    opened = Socket().apply {
+                        connect(InetSocketAddress(target, port), CONNECT_TIMEOUT_MS)
+                        tcpNoDelay = true
+                        keepAlive = true
+                    }
                     break
                 } catch (e: Exception) {
                     lastError = e.message
                 }
             }
 
-            if (generation != connectionGeneration) {
-                try {
-                    s?.close()
-                } catch (_: Exception) {
-                }
+            if (gen != generation) {
+                opened.closeQuietly()
                 return@launch
             }
-            connecting = false
-
-            if (s == null) {
-                val err = lastError ?: "Unable to connect"
-                _state.update {
-                    it.copy(
-                        connected = false,
-                        connecting = false,
-                        status = "Cannot connect: $err"
-                    )
-                }
-                if (autoReconnect && activeHost.isNotBlank()) {
-                    scheduleReconnect()
-                }
+            val s = opened ?: run {
+                onAttemptFailed(lastError)
                 return@launch
             }
 
@@ -174,130 +185,85 @@ class AvrClient(private val scope: CoroutineScope) {
             val box = Channel<String>(CHANNEL_CAPACITY)
             outbox = box
             backoffSec = 2
-            reconnectAttemptCount = 0
+            attempt = 0
+            _state.update { it.copy(link = Link.Connected(target, s.port)) }
 
-            _state.update {
-                it.copy(
-                    connected = true,
-                    connecting = false,
-                    reconnecting = false,
-                    reconnectCountdown = 0,
-                    reconnectAttempt = 0,
-                    status = "Connected to $activeHost:${s.port}",
-                    host = activeHost,
-                    port = s.port
-                )
-            }
-
-            jobs.add(launch { writeLoop(s, box) })
-            jobs.add(launch { readLoop(s) })
-            jobs.add(launch { pollLoop() })
+            sessionJobs += launch { writeLoop(s, box) }
+            sessionJobs += launch { readLoop(s) }
+            sessionJobs += launch { pollLoop() }
             refreshAll()
         }
     }
 
-    fun disconnect(manual: Boolean = true) {
-        if (manual) {
-            cancelReconnect()
-        }
-        connectionGeneration++
-        connectionJob?.cancel()
-        connectionJob = null
-        connecting = false
-        disconnectInternal()
-        _state.update { (_, _, _, _, _, previousStatus) ->
-            AvrState(
-                status = if (manual) "Disconnected" else previousStatus,
-                host = activeHost,
-            )
+    private fun onAttemptFailed(reason: String?) {
+        if (autoReconnect && host.isNotBlank()) {
+            scheduleReconnect(reason)
+        } else {
+            _state.value = AvrState(link = Link.Failed(reason))
         }
     }
 
-    private fun disconnectInternal() {
+    private fun closeSession() {
         val s = socket
         socket = null
-        jobs.forEach { it.cancel() }
-        jobs.clear()
+        sessionJobs.forEach { it.cancel() }
+        sessionJobs.clear()
         outbox.close()
-        try {
-            s?.close()
-        } catch (_: Exception) {
-        }
+        s.closeQuietly()
     }
 
     private fun cancelReconnect() {
         reconnectJob?.cancel()
         reconnectJob = null
-        _state.update { it.copy(reconnecting = false, reconnectCountdown = 0) }
     }
 
-    fun retryNow() {
+    private fun scheduleReconnect(reason: String?) {
         cancelReconnect()
-        if (activeHost.isNotBlank()) {
-            startConnectionAttempt()
-        }
-    }
-
-    private fun scheduleReconnect() {
-        if (!autoReconnect || activeHost.isBlank()) return
-        cancelReconnect()
-
-        reconnectAttemptCount++
-        val waitTime = backoffSec
-        backoffSec = min(backoffSec * 2, 30)
-
+        attempt++
+        val wait = backoffSec
+        backoffSec = min(backoffSec * 2, MAX_BACKOFF_SEC)
+        val currentAttempt = attempt
         reconnectJob = scope.launch {
-            for (remaining in waitTime downTo 1) {
-                _state.update {
-                    it.copy(
-                        connected = false,
-                        connecting = false,
-                        reconnecting = true,
-                        reconnectCountdown = remaining,
-                        reconnectAttempt = reconnectAttemptCount,
-                        status = "Connection lost. Reconnecting in ${remaining}s (attempt #$reconnectAttemptCount)...",
-                    )
-                }
+            for (remaining in wait downTo 1) {
+                // Keep nothing from the previous session: values would be stale.
+                _state.value = AvrState(link = Link.Reconnecting(remaining, currentAttempt, reason))
                 delay(1.seconds)
             }
-            _state.update { it.copy(reconnecting = false, reconnectCountdown = 0) }
-            startConnectionAttempt()
+            startAttempt()
         }
     }
 
-    private fun onLost(s: Socket) {
+    private fun onLost(s: Socket, reason: String?) {
         if (socket !== s) return
-        disconnectInternal()
-        _state.update {
-            it.copy(
-                connected = false,
-                connecting = false,
-                status = "Connection lost"
-            )
-        }
-        if (autoReconnect && activeHost.isNotBlank()) {
-            scheduleReconnect()
-        }
+        closeSession()
+        onAttemptFailed(reason)
     }
+
+    // ------------------------------------------------------------------ I/O loops
 
     private suspend fun writeLoop(s: Socket, box: Channel<String>) = withContext(Dispatchers.IO) {
         val out = s.getOutputStream()
-        for (cmd in box) {
-            try {
+        try {
+            // The receiver's network CPU may be dozing: a bare CR wakes it up before the first real command.
+            out.write('\r'.code)
+            out.flush()
+            delay(WAKE_DELAY)
+            for (cmd in box) {
                 out.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
                 out.flush()
+                lastSent = cmd
                 addLog(outgoing = true, text = cmd)
-            } catch (_: Exception) {
-                onLost(s)
-                return@withContext
+                delay(COMMAND_GAP)
             }
-            delay(100.milliseconds)
+        } catch (e: Exception) {
+            onLost(s, e.message) // no-op if this session was already closed on purpose
         }
     }
 
     private fun readLoop(s: Socket) {
         val sb = StringBuilder()
-        val buf = ByteArray(512)
+        val buf = ByteArray(1024)
+        var reason: String? = null
         try {
             val input = s.getInputStream()
             while (true) {
@@ -305,7 +271,7 @@ class AvrClient(private val scope: CoroutineScope) {
                 if (n < 0) break
                 for (i in 0 until n) {
                     val c = (buf[i].toInt() and 0xFF).toChar()
-                    if ((c == '\r') || (c == '\n')) {
+                    if (c == '\r' || c == '\n') {
                         if (sb.isNotEmpty()) {
                             handle(sb.toString())
                             sb.setLength(0)
@@ -315,99 +281,99 @@ class AvrClient(private val scope: CoroutineScope) {
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            reason = e.message
         }
-        onLost(s)
+        onLost(s, reason)
     }
 
     private suspend fun pollLoop() {
         while (true) {
-            delay(20.seconds)
+            delay(POLL_INTERVAL)
             send("?P")
             send("?V")
             send("?AP")
-            send("?ZV")
+            if (_state.value.zone2Power == true) send("?ZV")
+            Catalog.transportFor(_state.value.input)?.displayQuery?.takeIf { it.isNotEmpty() }?.let(::send)
         }
     }
 
-    private fun handle(line: String) {
+    private fun addLog(outgoing: Boolean, text: String) {
+        val line = LogLine(logIds.incrementAndGet(), outgoing, text)
+        _log.update { (it + line).takeLast(LOG_SIZE) }
+    }
+
+    fun clearLog() {
+        _log.value = emptyList()
+    }
+
+    // ------------------------------------------------------------------ responses
+
+    internal fun handle(line: String) {
         addLog(outgoing = false, text = line)
         when {
-            // Main zone power & status
             line.startsWith("PWR") -> {
                 val on = line.drop(3) == "0"
                 val wasOn = _state.value.power
                 _state.update { it.copy(power = on) }
-                if ((on && wasOn != true)) scope.launch { delay(2.seconds); refreshAll() }
+                if (on && wasOn != true) scope.launch { delay(2.seconds); refreshAll() }
             }
-            line.startsWith("VOL") -> {
-                val v = line.drop(3).toIntOrNull()
-                if (v != null) _state.update { it.copy(volume = v) }
-            }
+            line.startsWith("VOL") -> line.drop(3).toIntOrNull()?.let { v -> _state.update { it.copy(volume = v) } }
             line.startsWith("MUT") -> _state.update { it.copy(muted = line.drop(3) == "0") }
             line.startsWith("FN") -> {
                 val inputId = line.drop(2)
-                _state.update { it.copy(input = inputId) }
-                if (inputId == "02") {
-                    refreshTuner()
-                } else if (inputId in listOf("26", "17", "44", "45")) {
-                    refreshMediaInfo()
+                val changed = inputId != _state.value.input
+                _state.update {
+                    if (changed) it.copy(input = inputId, mediaTitle = null, mediaArtist = null, mediaAlbum = null, mediaFormat = null, mediaBitrate = null)
+                    else it.copy(input = inputId)
                 }
+                refreshSourceDetails(inputId)
             }
             line.startsWith("SR") -> _state.update { it.copy(listeningMode = line.drop(2)) }
-            line.startsWith("FL") -> _state.update { it.copy(display = decodeFl(line)) }
+            line.startsWith("FL") -> _state.update { it.copy(display = Catalog.decodeFrontDisplay(line)) }
 
             // Tuner
-            line.startsWith("FRF") || line.startsWith("FRA") -> {
-                Catalog.parseTunerFrequency(line)?.let { (band, freq) ->
-                    _state.update { it.copy(tunerBand = band, tunerFreqText = freq) }
-                }
+            line.startsWith("FRF") || line.startsWith("FRA") -> Catalog.parseTunerFrequency(line)?.let { (band, freq) ->
+                _state.update { it.copy(tunerBand = band, tunerFreqText = freq) }
             }
-            line.startsWith("PR") -> {
-                Catalog.parseTunerPreset(line)?.let { (cls, num) ->
-                    _state.update { it.copy(tunerPresetClass = cls, tunerPresetNumber = num) }
-                    send("?FR")
-                    send("?TQ")
-                }
+            line.startsWith("PR") -> Catalog.parseTunerPreset(line)?.let { (cls, num) ->
+                _state.update { it.copy(tunerPresetClass = cls, tunerPresetNumber = num, tunerStationName = null) }
+                send("?FR")
+                send("?TQ")
             }
             line.startsWith("TQ") -> {
                 val name = Catalog.parseTunerStationName(line)
-                if (name.isNotBlank()) {
-                    _state.update { it.copy(tunerStationName = name) }
-                }
+                _state.update { it.copy(tunerStationName = name.ifBlank { null }) }
             }
 
-            // Media / Net Radio metadata
-            line.startsWith("GEP") || line.startsWith("GEH") -> {
-                Catalog.parseGepLine(line)?.let { (lineNumber, lineDataType, text) ->
-                    _state.update { current ->
-                        when (lineDataType) {
-                            20 -> current.copy(mediaTitle = text)
-                            21 -> current.copy(mediaArtist = text)
-                            22 -> current.copy(mediaAlbum = text)
-                            26 -> current.copy(mediaFormat = text)
-                            27, 29 -> current.copy(mediaBitrate = text)
-                            else -> {
-                                when (lineNumber) {
-                                    1 -> if (current.mediaTitle.isNullOrBlank()) current.copy(mediaTitle = text) else current
-                                    2 -> if (current.mediaArtist.isNullOrBlank()) current.copy(mediaArtist = text) else current
-                                    3 -> if (current.mediaAlbum.isNullOrBlank()) current.copy(mediaAlbum = text) else current
-                                    else -> current
-                                }
-                            }
-                        }
+            // Network / USB on-screen display
+            line.startsWith("GCH") || line.startsWith("GCI") || line.startsWith("GCP") -> {
+                val type = Catalog.parseScreenType(line)
+                if (type != null && !Catalog.isPlaybackScreen(type)) {
+                    // Browsing a list: the previous track info no longer applies.
+                    _state.update { it.copy(mediaTitle = null, mediaArtist = null, mediaAlbum = null) }
+                }
+            }
+            line.startsWith("GEH") || line.startsWith("GEI") || line.startsWith("GEP") -> Catalog.parseGepLine(line)?.let { p ->
+                _state.update { cur ->
+                    when (p.lineDataType) {
+                        20, 32 -> cur.copy(mediaTitle = p.text)   // track / channel
+                        21 -> cur.copy(mediaArtist = p.text)
+                        22, 33 -> cur.copy(mediaAlbum = p.text)   // album / station
+                        26 -> cur.copy(mediaFormat = p.text)
+                        27, 29 -> cur.copy(mediaBitrate = p.text)
+                        else -> cur
                     }
                 }
             }
 
-            // Pioneer DSP Features
+            // DSP
             line.startsWith("IS") -> _state.update { it.copy(phaseControl = line.drop(2).trim()) }
             line.startsWith("ATA") -> _state.update { it.copy(soundRetriever = line.drop(3).trim() == "1") }
-            line.startsWith("HA") -> _state.update { it.copy(soundRetriever = line.drop(2).trim() == "1") }
-            line.startsWith("MC") -> _state.update { it.copy(mcaccMemory = line.drop(2).trim()) }
-            line.startsWith("ATH") -> _state.update { it.copy(dialogEnhancement = line.drop(3).trim()) }
             line.startsWith("ATC") -> _state.update { it.copy(mcaccEq = line.drop(3).trim() == "1") }
-            line.startsWith("ATW") -> _state.update { it.copy(loudness = line.drop(3).trim() == "1") }
+            line.startsWith("ATH") -> _state.update { it.copy(dialogEnhancement = line.drop(3).trim()) }
+            line.startsWith("ATW") -> _state.update { it.copy(loudnessManagement = line.drop(3).trim() == "1") }
+            line.startsWith("MC") -> _state.update { it.copy(mcaccMemory = line.drop(2).trim()) }
 
             // Zone 2
             line.startsWith("APR") -> {
@@ -416,68 +382,50 @@ class AvrClient(private val scope: CoroutineScope) {
                 _state.update { it.copy(zone2Power = on) }
                 if (on && wasOn != true) scope.launch { delay(1.seconds); refreshZone2() }
             }
-            line.startsWith("ZV") -> {
-                val v = line.drop(2).toIntOrNull()
-                if (v != null) _state.update { it.copy(zone2Volume = v) }
-            }
+            line.startsWith("ZV") -> line.drop(2).toIntOrNull()?.let { v -> _state.update { it.copy(zone2Volume = v) } }
             line.startsWith("Z2MUT") -> _state.update { it.copy(zone2Muted = line.drop(5) == "0") }
             line.startsWith("Z2F") -> _state.update { it.copy(zone2Input = line.drop(3)) }
 
-            // Tone Controls
-            line.startsWith("TO") -> {
-                val on = line.drop(2) == "1"
-                _state.update { it.copy(toneOn = on) }
-            }
-            line.startsWith("BA") -> {
-                val b = line.drop(2).toIntOrNull()
-                if (b != null) _state.update { it.copy(bass = b) }
-            }
-            line.startsWith("TR") -> {
-                val t = line.drop(2).toIntOrNull()
-                if (t != null) _state.update { it.copy(treble = t) }
-            }
+            // Tone
+            line.startsWith("TO") -> _state.update { it.copy(toneOn = line.drop(2) == "1") }
+            line.startsWith("BA") -> line.drop(2).toIntOrNull()?.let { b -> _state.update { it.copy(bass = b) } }
+            line.startsWith("TR") -> line.drop(2).toIntOrNull()?.let { t -> _state.update { it.copy(treble = t) } }
 
-            line.startsWith("E0") -> _state.update { it.copy(status = "Receiver refused command ($line)") }
+            line.startsWith("E0") -> {
+                // Queries are often refused for features the current source does not support; only report actions.
+                val cmd = lastSent
+                if (cmd != null && !cmd.startsWith("?")) _events.tryEmit(AvrEvent.Rejected(line, cmd))
+            }
         }
     }
 
-    private fun decodeFl(line: String): String =
-        line.drop(4).chunked(2).asSequence()
-            .mapNotNull { it.toIntOrNull(16) }
-            .filter { (it in 32..126) }
-            .map { it.toChar() }
-            .joinToString("")
-            .trim()
+    // ------------------------------------------------------------------ commands
 
     fun send(cmd: String) {
         if (socket == null) return
-        outbox.trySend(cmd.trim())
+        val clean = cmd.trim()
+        if (clean.isNotEmpty()) outbox.trySend(clean)
     }
 
     fun refreshAll() {
-        listOf(
-            "?P", "?V", "?M", "?F", "?S", "?FL",
-            "?AP", "?ZV", "?Z2M", "?ZS"
-        ).forEach { send(it) }
+        listOf("?P", "?V", "?M", "?F", "?S", "?FL", "?AP", "?ZV", "?Z2M", "?ZS").forEach(::send)
         refreshTone()
-        refreshDspSettings()
-        val curInput = _state.value.input
-        if (curInput == "02") {
-            refreshTuner()
-        } else if (curInput in listOf("26", "17", "44", "45")) {
-            refreshMediaInfo()
-        }
+        refreshDsp()
+        refreshSourceDetails(_state.value.input)
     }
 
-    fun refreshZone2() {
-        listOf("?AP", "?ZV", "?Z2M", "?ZS").forEach { send(it) }
+    private fun refreshSourceDetails(inputId: String?) {
+        if (Catalog.isTuner(inputId)) refreshTuner()
+        Catalog.transportFor(inputId)?.displayQuery?.takeIf { it.isNotEmpty() }?.let(::send)
     }
 
-    fun refreshTone() {
-        listOf("?TO", "?BA", "?TR").forEach { send(it) }
-    }
+    fun refreshZone2() = listOf("?AP", "?ZV", "?Z2M", "?ZS").forEach(::send)
+    fun refreshTone() = listOf("?TO", "?BA", "?TR").forEach(::send)
+    fun refreshTuner() = listOf("?PR", "?FR", "?TQ").forEach(::send)
+    fun refreshMediaInfo() = Catalog.transportFor(_state.value.input)?.displayQuery?.takeIf { it.isNotEmpty() }?.let(::send)
+    fun refreshDsp() = listOf("?IS", "?ATA", "?MC", "?ATH", "?ATC", "?ATW").forEach(::send)
 
-    // --- Main Zone Controls ---
+    // Main zone
     fun powerOn() {
         send("PO")
         scope.launch { delay(4.seconds); send("?P") }
@@ -490,7 +438,7 @@ class AvrClient(private val scope: CoroutineScope) {
 
     fun volumeUp() {
         val v = _state.value.volume
-        if ((v != null && v >= maxVolume)) return
+        if (v != null && v + 2 > maxVolume) return // VU moves by one dB (2 raw steps)
         send("VU")
     }
 
@@ -500,73 +448,75 @@ class AvrClient(private val scope: CoroutineScope) {
     fun selectInput(id: String) = send("${id}FN")
     fun setListeningMode(id: String) = send("${id}SR")
 
-    // --- Zone 2 Controls ---
+    // Zone 2
     fun zone2PowerOn() {
-        send("AP")
+        send("APO")
         scope.launch { delay(3.seconds); refreshZone2() }
     }
 
     fun zone2PowerOff() {
-        send("AF")
+        send("APF")
         scope.launch { delay(1500.milliseconds); send("?AP") }
     }
 
     fun zone2VolumeUp() = send("ZU")
     fun zone2VolumeDown() = send("ZD")
-    fun setZone2Volume(raw: Int) = send("%02dZV".format(raw.coerceIn(0, 81)))
+    fun setZone2Volume(raw: Int) = send("%02dZV".format(raw.coerceIn(0, Catalog.ZONE2_VOLUME_MAX)))
     fun setZone2Mute(mute: Boolean) = send(if (mute) "Z2MO" else "Z2MF")
     fun selectZone2Input(id: String) = send("${id}ZS")
 
-    // --- Tone Controls ---
+    // Tone
     fun setTone(on: Boolean) = send(if (on) "1TO" else "0TO")
     fun setBass(param0To12: Int) = send("%02dBA".format(param0To12.coerceIn(0, 12)))
     fun setTreble(param0To12: Int) = send("%02dTR".format(param0To12.coerceIn(0, 12)))
-    fun bassUp() = send("BI")
-    fun bassDown() = send("BD")
-    fun trebleUp() = send("TI")
-    fun trebleDown() = send("TD")
 
-    // --- Tuner Controls ---
-    fun tunerTuneUp() = send("TU")
-    fun tunerTuneDown() = send("TD")
-    fun tunerPresetUp() = send("TP")
-    fun tunerPresetDown() = send("TM")
-    fun setTunerBand(fm: Boolean) = send(if (fm) "00TB" else "01TB")
+    // Tuner
+    fun tunerFrequencyUp() = send("TFI")
+    fun tunerFrequencyDown() = send("TFD")
+    fun tunerPresetUp() = send("TPI")
+    fun tunerPresetDown() = send("TPD")
+    fun setTunerBand(fm: Boolean) = send(if (fm) "00TN" else "01TN")
     fun selectTunerPreset(bandClass: String, presetNum: String) = send(bandClass + presetNum + "PR")
-    fun refreshTuner() {
-        listOf("?PR", "?FR", "?TQ").forEach { send(it) }
-    }
 
-    // --- Media & Net Radio Controls ---
-    fun refreshMediaInfo() = send("?GEP")
-
-    // --- Pioneer DSP Enhancements ---
+    // DSP
     fun setPhaseControl(mode: String) = send("${mode}IS")
     fun setSoundRetriever(on: Boolean) = send(if (on) "1ATA" else "0ATA")
-    fun setMcaccMemory(memory1To6: String) = send("${memory1To6}MC")
-    fun setDialogEnhancement(level0To5: String) = send("${level0To5}ATH")
+    fun setMcaccMemory(memory: String) = send("${memory}MC")
+    fun setDialogEnhancement(level: String) = send("${level}ATH")
     fun setMcaccEq(on: Boolean) = send(if (on) "1ATC" else "0ATC")
-    fun setLoudness(on: Boolean) = send(if (on) "1ATW" else "0ATW")
-    fun refreshDspSettings() {
-        listOf("?IS", "?ATA", "?MC", "?ATH", "?ATC", "?ATW").forEach { send(it) }
-    }
+    fun setLoudnessManagement(on: Boolean) = send(if (on) "1ATW" else "0ATW")
 
-    // --- Navigation (D-Pad) Controls ---
+    // On-screen menu navigation
     fun cursorUp() = send("CUP")
     fun cursorDown() = send("CDN")
     fun cursorLeft() = send("CLE")
     fun cursorRight() = send("CRI")
     fun cursorEnter() = send("CEN")
     fun cursorReturn() = send("CRT")
+    fun homeMenu() = send("HM")
 
-    // --- Media / Transport Controls ---
-    fun mediaPlay() = send("10PB")
-    fun mediaPause() = send("11PB")
-    fun mediaStop() = send("20PB")
-    fun mediaPrev() = send("12PB")
-    fun mediaNext() = send("13PB")
+    // Playback, for sources that support it
+    fun transport(action: (Transport) -> String) {
+        val t = Catalog.transportFor(_state.value.input) ?: return
+        send(t.command(action(t)))
+    }
+
+    private fun Socket?.closeQuietly() {
+        try {
+            this?.close()
+        } catch (_: Exception) {
+        }
+    }
 
     private companion object {
-        const val CHANNEL_CAPACITY = 32
+        const val DEFAULT_PORT = 8102
+        const val TELNET_PORT = 23
+        const val CHANNEL_CAPACITY = 64
+        const val CONNECT_TIMEOUT_MS = 3000
+        const val MAX_BACKOFF_SEC = 30
+        const val LOG_SIZE = 300
+        val COMMAND_GAP = 80.milliseconds
+        val WAKE_DELAY = 120.milliseconds
+        val POLL_INTERVAL = 20.seconds
     }
 }

@@ -149,14 +149,53 @@ class CatalogTest {
     }
 
     @Test
-    fun testDspOptions() {
-        assertEquals(3, Catalog.phaseControlModes.size)
-        assertEquals("Off", Catalog.phaseControlModes.first { it.first == "0" }.second)
-        assertEquals("Phase On", Catalog.phaseControlModes.first { it.first == "1" }.second)
-        assertEquals("Full Band", Catalog.phaseControlModes.first { it.first == "2" }.second)
+    fun testDisplayLineParsingVariants() {
+        val net = Catalog.parseGepLine("GEH01020\"So What\"")
+        assertEquals(20, net?.lineDataType)
+        assertEquals("So What", net?.text)
+        val usb = Catalog.parseGepLine("GEI02021\"Miles Davis\"")
+        assertEquals(21, usb?.lineDataType)
+        assertEquals(null, Catalog.parseGepLine("GXX01020\"nope\""))
+        assertEquals(2, Catalog.parseScreenType("GCH02100000\"\""))
+        assertTrue(Catalog.isPlaybackScreen(2))
+        assertFalse(Catalog.isPlaybackScreen(1))
+    }
 
-        assertEquals(6, Catalog.mcaccPresets.size)
-        assertEquals("M1", Catalog.mcaccPresets.first { it.first == "1" }.second)
-        assertEquals("M6", Catalog.mcaccPresets.first { it.first == "6" }.second)
+    @Test
+    fun testStationNameWithSingleDigitPreset() {
+        assertEquals("FIP", Catalog.parseTunerStationName("TQA1\"FIP\""))
+        assertEquals("FIP", Catalog.parseTunerStationName("TQA1FIP"))
+    }
+
+    @Test
+    fun testTransportPerSource() {
+        assertEquals(Transport.NETWORK, Catalog.transportFor("26"))
+        assertEquals(Transport.NETWORK, Catalog.transportFor("44"))
+        assertEquals(Transport.USB, Catalog.transportFor("17"))
+        assertEquals(Transport.BLUETOOTH, Catalog.transportFor("33"))
+        assertEquals(null, Catalog.transportFor("05"))
+        assertEquals("10NW", Transport.NETWORK.command(Transport.NETWORK.play))
+        assertEquals("00IP", Transport.USB.command(Transport.USB.play))
+        assertEquals("14BT", Transport.BLUETOOTH.command(Transport.BLUETOOTH.next))
+    }
+
+    @Test
+    fun testDbFormatting() {
+        assertEquals("0.0", Catalog.formatDb(0.0))
+        assertEquals("+3.5", Catalog.formatDb(3.5))
+        assertEquals("\u221240.0", Catalog.formatDb(-40.0))
+    }
+
+    @Test
+    fun testFrontDisplayDecoding() {
+        // "FL" + flags "02" + "HELLO" in hex
+        assertEquals("HELLO", Catalog.decodeFrontDisplay("FL0248454C4C4F"))
+    }
+
+    @Test
+    fun testDspOptions() {
+        assertEquals(listOf("0", "1", "2"), Catalog.phaseControlCodes)
+        assertEquals(6, Catalog.mcaccMemories.size)
+        assertEquals(6, Catalog.dialogEnhancementCodes.size)
     }
 }
