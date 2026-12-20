@@ -36,6 +36,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("simplified_mode", false)
         set(v) = prefs.edit { putBoolean("simplified_mode", v) }
 
+    /** 0 follows the phone, 1 light, 2 dark. */
+    var themeMode: Int
+        get() = prefs.getInt("theme_mode", 0)
+        set(v) = prefs.edit { putInt("theme_mode", v) }
+
     var phoneSource: String
         get() = prefs.getString("simplified_phone_src", "33") ?: "33"
         set(v) = prefs.edit { putString("simplified_phone_src", v) }
