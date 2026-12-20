@@ -29,8 +29,6 @@
     <!-- Télécommande -->
     <string name="zone_main">Pièce principale</string>
     <string name="zone_2">Zone 2</string>
-    <string name="vfd_standby">VEILLE</string>
-    <string name="hint_turn_on">Appuyez sur le bouton pour l\'allumer</string>
     <string name="power">Marche/arrêt</string>
     <string name="power_zone2">Marche/arrêt de la zone 2</string>
     <string name="volume">Volume</string>
@@ -39,7 +37,6 @@
     <string name="mute">Couper le son</string>
     <string name="unmute">Remettre le son</string>
     <string name="muted">Son coupé</string>
-    <string name="section_source">Source</string>
     <string name="edit_sources">Renommer et masquer les sources</string>
     <string name="edit_sources_hint">Donnez à chaque entrée le nom de l\'appareil qui y est branché.</string>
     <string name="receiver_menu">Menu de l\'ampli</string>
@@ -54,17 +51,15 @@
     <string name="menu_home">Menu principal</string>
 
     <!-- Tuner -->
-    <string name="section_tuner">Radio</string>
     <string name="band_fm">FM</string>
     <string name="band_am">AM</string>
     <string name="tuning">Fréquence</string>
     <string name="tune_up">Fréquence suivante</string>
     <string name="tune_down">Fréquence précédente</string>
-    <string name="preset">Station</string>
-    <string name="preset_next">Station suivante</string>
-    <string name="preset_previous">Station précédente</string>
-    <string name="preset_bank">Banque de stations</string>
-
+    <string name="preset">Préréglage</string>
+    <string name="preset_next">Préréglage suivant</string>
+    <string name="preset_previous">Préréglage précédent</string>
+    <string name="preset_bank">Banque</string>
     <!-- Lecture -->
     <string name="nothing_playing">Aucune lecture</string>
     <string name="bluetooth_hint">Commandes de lecture de l\'appareil appairé à l\'adaptateur Bluetooth.</string>
@@ -75,37 +70,33 @@
     <string name="next">Suivant</string>
 
     <!-- Son -->
-    <string name="sound_applies_main">Ces réglages s\'appliquent à la pièce principale.</string>
     <string name="sound_turn_on">Allumez l\'ampli pour régler le son.</string>
     <string name="section_listening_mode">Mode d\'écoute</string>
     <string name="advanced_surround">Surround avancé</string>
     <string name="section_tone">Graves et aigus</string>
-    <string name="tone_control">Réglage de tonalité</string>
-    <string name="tone_on_hint">Vos réglages de graves et d\'aigus sont appliqués.</string>
+    <string name="tone_control">Tonalité</string>
+    <string name="tone_on_hint">Applique vos réglages de graves et d\'aigus.</string>
     <string name="tone_bypass_hint">Désactivé : le signal n\'est pas modifié.</string>
     <string name="bass">Graves</string>
     <string name="treble">Aigus</string>
-    <string name="tone_reset">Remettre à plat</string>
+    <string name="tone_reset">Remettre à zéro</string>
     <string name="section_calibration">Traitements Pioneer</string>
-    <string name="mcacc_memory">Mémoire de calibrage MCACC</string>
+    <string name="mcacc_memory">Mémoire MCACC</string>
     <string name="phase_control">Phase Control</string>
-    <string name="dialog_enhancement">Amélioration des dialogues</string>
+    <string name="dialog_enhancement">Dialogues</string>
     <string name="off">Arrêt</string>
-    <string name="on">Marche</string>
     <string name="flat">Neutre</string>
     <string name="sound_retriever">Sound Retriever</string>
     <string name="sound_retriever_hint">Restaure les détails perdus dans la musique compressée.</string>
-    <string name="mcacc_eq">Correction de la pièce (EQ MCACC)</string>
-    <string name="mcacc_eq_hint">Utilise l\'égaliseur mesuré pendant le calibrage.</string>
+    <string name="mcacc_eq">Égaliseur MCACC</string>
+    <string name="mcacc_eq_hint">Utilise la correction mesurée lors du calibrage.</string>
     <string name="loudness_management">Gestion du volume sonore</string>
     <string name="loudness_management_hint">S\'applique aux bandes-son Dolby TrueHD.</string>
     <string name="sound_footnote">Certaines options dépendent de la source et du signal reçu. L\'ampli ignore celles qui ne s\'appliquent pas.</string>
 
     <!-- Amplis -->
     <string name="receivers_title">Amplis</string>
-    <string name="active_receiver">Utilisé</string>
     <string name="edit">Modifier</string>
-    <string name="add_manually">Saisir une adresse</string>
     <string name="search_network">Chercher sur le réseau</string>
     <string name="searching">Recherche…</string>
     <string name="searching_hint">Interrogation des appareils de votre réseau Wi-Fi…</string>
@@ -138,27 +129,24 @@
     <string name="volume_limit_hint">L\'app ne dépasse jamais ce niveau.</string>
     <string name="volume_keys">Boutons de volume du téléphone</string>
     <string name="volume_keys_hint">Ils règlent le volume de l\'ampli quand l\'app est ouverte.</string>
-    <string name="settings_power">Alimentation</string>
-    <string name="wake_up">Réveiller</string>
+    <string name="wake_up">Réveiller l\'ampli</string>
     <string name="wake_up_hint">Envoie un signal Wake-on-LAN à %1$s.</string>
     <string name="wake_sent">Signal de réveil envoyé.</string>
     <string name="wake_failed">Envoi impossible. Vérifiez l\'adresse MAC.</string>
     <string name="settings_connection">Connexion</string>
     <string name="auto_reconnect">Reconnexion automatique</string>
     <string name="auto_reconnect_hint">Réessaie à intervalles croissants quand la liaison tombe.</string>
-    <string name="settings_interface">Interface</string>
+    <string name="settings_interface">Affichage</string>
     <string name="simple_mode">Mode simple</string>
     <string name="simple_mode_hint">Uniquement marche/arrêt, télé ou téléphone, et volume. Pratique pour les invités.</string>
     <string name="phone_source">Entrée utilisée pour le téléphone</string>
     <string name="settings_advanced">Avancé</string>
     <string name="console">Console de commandes</string>
     <string name="console_hint">Voir les échanges bruts avec l\'ampli et envoyer des commandes.</string>
-    <string name="console_legend">Corail : envoyé. Turquoise : reçu.</string>
+    <string name="console_legend">→ envoyé à l\'ampli, ← reçu de l\'ampli.</string>
     <string name="console_clear">Effacer</string>
     <string name="console_placeholder">Commande, ex. ?V</string>
     <string name="console_send">Envoyer</string>
-    <string name="about_version">Version %1$s</string>
-
     <!-- Noms de sources par défaut -->
     <string name="source_tuner">Tuner</string>
     <string name="source_net_radio">Radio Internet</string>
@@ -174,15 +162,36 @@
     <string name="reset_sources_body">Les noms personnalisés sont effacés et toutes les sources redeviennent visibles.</string>
 
     <!-- Mode simple -->
-    <string name="simple_on">L\'ampli est allumé</string>
-    <string name="simple_off">L\'ampli est éteint</string>
-    <string name="simple_on_hint">Appuyez sur le bouton pour l\'éteindre.</string>
-    <string name="simple_off_hint">Appuyez sur le bouton pour l\'allumer.</string>
     <string name="simple_choose">Que voulez-vous écouter ?</string>
     <string name="simple_tv">Télé</string>
     <string name="simple_phone">Téléphone</string>
 
     <!-- Accueil -->
-    <string name="welcome_body">Trouvons votre ampli. Gardez ce téléphone sur le même réseau Wi-Fi que l\'ampli.</string>
+    <string name="welcome_body">Gardez ce téléphone sur le même réseau Wi-Fi que l\'ampli. La recherche démarre toute seule.</string>
     <string name="welcome_tip">Rien trouvé ? Sur l\'ampli, activez la veille réseau dans le menu de configuration réseau pour qu\'il reste pilotable en Wi-Fi, même en veille.</string>
+    <string name="status_zone2_on">Zone 2 allumée</string>
+    <string name="status_zone2_off">Zone 2 éteinte</string>
+    <string name="standby_title">%1$s est en veille</string>
+    <string name="zone2_off_title">La zone 2 est éteinte</string>
+    <string name="last_source">Dernière source : %1$s</string>
+    <string name="turn_on">Allumer</string>
+    <string name="reading_state">Lecture de l\'état de l\'ampli…</string>
+    <string name="zone2_output">Sortie analogique de la zone 2</string>
+    <string name="section_sources">Sources</string>
+    <string name="presets">Préréglages</string>
+    <string name="current_mode">Mode actuel : %1$s</string>
+    <string name="phase_control_hint">Aligne le caisson de basses sur les enceintes.</string>
+    <string name="active_receiver_line">Ampli actif : %1$s</string>
+    <string name="badge_active">Actif</string>
+    <string name="theme">Thème</string>
+    <string name="theme_auto">Automatique</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
+    <string name="theme_hint">Automatique suit le réglage du téléphone.</string>
+    <string name="edit_sources_row_hint">Renommer ou masquer des entrées.</string>
+    <string name="version">Version</string>
+    <string name="mode_stereo">Stéréo</string>
+    <string name="mode_extended_stereo">Stéréo étendue</string>
+    <string name="welcome_title">Trouvons votre ampli</string>
+    <string name="host_port">%1$s, port %2$d</string>
 </resources>

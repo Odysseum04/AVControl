@@ -1,18 +1,15 @@
 package com.odysseum04.avcontrol.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,167 +25,157 @@ import com.odysseum04.avcontrol.AvrState
 import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.Catalog
 import com.odysseum04.avcontrol.R
-import com.odysseum04.avcontrol.ui.components.ChoiceGrid
-import com.odysseum04.avcontrol.ui.components.PillButton
-import com.odysseum04.avcontrol.ui.components.Section
+import com.odysseum04.avcontrol.ui.components.BipolarSlider
+import com.odysseum04.avcontrol.ui.components.ChipFlow
+import com.odysseum04.avcontrol.ui.components.Group
+import com.odysseum04.avcontrol.ui.components.GroupBlock
+import com.odysseum04.avcontrol.ui.components.NumberRow
+import com.odysseum04.avcontrol.ui.components.PageTitle
+import com.odysseum04.avcontrol.ui.components.SectionTitle
 import com.odysseum04.avcontrol.ui.components.Segmented
 import com.odysseum04.avcontrol.ui.components.SwitchRow
-import com.odysseum04.avcontrol.ui.components.ValueSlider
-import com.odysseum04.avcontrol.ui.components.VfdWindow
-import com.odysseum04.avcontrol.ui.components.rememberTick
-import com.odysseum04.avcontrol.ui.theme.BarlowCondensed
-import com.odysseum04.avcontrol.ui.theme.Hifi
-import com.odysseum04.avcontrol.ui.theme.vfdStyle
-import kotlin.math.roundToInt
+import com.odysseum04.avcontrol.ui.components.TextAction
+import com.odysseum04.avcontrol.ui.localDecimal
+import com.odysseum04.avcontrol.ui.modeLabel
+import com.odysseum04.avcontrol.ui.theme.Av
+import com.odysseum04.avcontrol.ui.theme.AvType
 
 @Composable
 fun SoundScreen(vm: AvrViewModel, s: AvrState) {
+    val c = Av.colors
     val enabled = s.mainReady
-    val c = vm.client
+    val client = vm.client
+    val standard = Catalog.standardModes.map { (id, _) -> id to modeLabel(id) }
+    val advanced = Catalog.advancedModes.map { (id, _) -> id to modeLabel(id) }
+    val listed = (standard + advanced).any { it.first == s.listeningMode }
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
     ) {
-        VfdWindow {
-            Text(
-                (s.listeningMode?.let(Catalog::modeName) ?: "- - -").uppercase(),
-                style = vfdStyle(22, if (enabled) Hifi.Phosphor else Hifi.Faint),
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(if (enabled) R.string.sound_applies_main else R.string.sound_turn_on),
-                style = MaterialTheme.typography.bodySmall,
-                color = Hifi.Muted,
-            )
-        }
+        PageTitle(
+            stringResource(R.string.tab_sound),
+            subtitle = when {
+                !enabled -> stringResource(R.string.sound_turn_on)
+                s.listeningMode != null && !listed -> stringResource(R.string.current_mode, modeLabel(s.listeningMode))
+                else -> stringResource(R.string.zone_main)
+            },
+        )
 
-        Section(title = stringResource(R.string.section_listening_mode)) {
-            ChoiceGrid(Catalog.standardModes, s.listeningMode, enabled, columns = 3) { c.setListeningMode(it) }
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.advanced_surround), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
-            Spacer(Modifier.height(8.dp))
-            ChoiceGrid(Catalog.advancedModes, s.listeningMode, enabled, columns = 3) { c.setListeningMode(it) }
-        }
+        SectionTitle(stringResource(R.string.section_listening_mode))
+        ChipFlow(standard, s.listeningMode, enabled) { client.setListeningMode(it) }
 
-        ToneSection(vm, s, enabled)
+        SectionTitle(stringResource(R.string.advanced_surround))
+        ChipFlow(advanced, s.listeningMode, enabled) { client.setListeningMode(it) }
 
-        Section(title = stringResource(R.string.section_calibration)) {
-            Text(stringResource(R.string.mcacc_memory), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
-            Spacer(Modifier.height(8.dp))
-            ChoiceGrid(Catalog.mcaccMemories.map { it to "M$it" }, s.mcaccMemory, enabled, columns = 6) { c.setMcaccMemory(it) }
+        SectionTitle(stringResource(R.string.section_tone))
+        ToneGroup(vm, s, enabled)
 
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.phase_control), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
-            Spacer(Modifier.height(8.dp))
-            Segmented(
-                options = listOf(stringResource(R.string.off), stringResource(R.string.on)),
-                selected = Catalog.phaseControlCodes.indexOf(s.phaseControl ?: "0").coerceAtLeast(0),
-                enabled = enabled,
-            ) { c.setPhaseControl(Catalog.phaseControlCodes[it]) }
-
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.dialog_enhancement), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
-            Spacer(Modifier.height(8.dp))
-            val dialogLabels = listOf(stringResource(R.string.off), stringResource(R.string.flat), "+1", "+2", "+3", "+4")
-            ChoiceGrid(Catalog.dialogEnhancementCodes.zip(dialogLabels), s.dialogEnhancement, enabled, columns = 3) {
-                c.setDialogEnhancement(it)
+        SectionTitle(stringResource(R.string.section_calibration))
+        Group {
+            GroupBlock(stringResource(R.string.mcacc_memory), enabled = enabled) {
+                NumberRow(Catalog.mcaccMemories.map { it to it }, s.mcaccMemory, enabled) { client.setMcaccMemory(it) }
             }
-
-            Spacer(Modifier.height(8.dp))
+            SwitchRow(
+                stringResource(R.string.phase_control),
+                checked = s.phaseControl == Catalog.phaseControlCodes[1],
+                subtitle = stringResource(R.string.phase_control_hint),
+                enabled = enabled,
+            ) { client.setPhaseControl(Catalog.phaseControlCodes[if (it) 1 else 0]) }
+            GroupBlock(stringResource(R.string.dialog_enhancement), enabled = enabled) {
+                val labels = listOf(stringResource(R.string.off), stringResource(R.string.flat), "+1", "+2", "+3", "+4")
+                Segmented(
+                    options = labels,
+                    selected = Catalog.dialogEnhancementCodes.indexOf(s.dialogEnhancement),
+                    enabled = enabled,
+                    height = 44.dp,
+                    container = c.raised,
+                    selectedContainer = if (c.isDark) c.hue else c.surface,
+                    selectedContent = if (c.isDark) c.onHue else c.text,
+                    textStyle = MaterialTheme.typography.labelLarge.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize),
+                ) { client.setDialogEnhancement(Catalog.dialogEnhancementCodes[it]) }
+            }
             SwitchRow(
                 stringResource(R.string.sound_retriever),
                 checked = s.soundRetriever == true,
                 subtitle = stringResource(R.string.sound_retriever_hint),
                 enabled = enabled,
-            ) { c.setSoundRetriever(it) }
+            ) { client.setSoundRetriever(it) }
             SwitchRow(
                 stringResource(R.string.mcacc_eq),
                 checked = s.mcaccEq == true,
                 subtitle = stringResource(R.string.mcacc_eq_hint),
                 enabled = enabled,
-            ) { c.setMcaccEq(it) }
+            ) { client.setMcaccEq(it) }
             SwitchRow(
                 stringResource(R.string.loudness_management),
                 checked = s.loudnessManagement == true,
                 subtitle = stringResource(R.string.loudness_management_hint),
                 enabled = enabled,
-            ) { c.setLoudnessManagement(it) }
+            ) { client.setLoudnessManagement(it) }
         }
 
         Text(
             stringResource(R.string.sound_footnote),
             style = MaterialTheme.typography.bodySmall,
-            color = Hifi.Faint,
+            color = c.faint,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 20.dp),
         )
-        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun ToneSection(vm: AvrViewModel, s: AvrState, enabled: Boolean) {
+private fun ToneGroup(vm: AvrViewModel, s: AvrState, enabled: Boolean) {
     val toneOn = s.toneOn == true
-    Section(title = stringResource(R.string.section_tone)) {
+    val flat = (s.bass ?: 6) == 6 && (s.treble ?: 6) == 6
+    Group {
         SwitchRow(
             stringResource(R.string.tone_control),
             checked = toneOn,
             subtitle = stringResource(if (toneOn) R.string.tone_on_hint else R.string.tone_bypass_hint),
             enabled = enabled,
         ) { vm.client.setTone(it) }
-        Spacer(Modifier.height(8.dp))
-        ToneSlider(stringResource(R.string.bass), s.bass, enabled && toneOn) { vm.client.setBass(it) }
-        ToneSlider(stringResource(R.string.treble), s.treble, enabled && toneOn) { vm.client.setTreble(it) }
-        Spacer(Modifier.height(4.dp))
-        val flat = (s.bass ?: 6) == 6 && (s.treble ?: 6) == 6
-        PillButton(stringResource(R.string.tone_reset), enabled = enabled && toneOn && !flat) {
-            vm.client.setBass(Catalog.toneDbToParam(0))
-            vm.client.setTreble(Catalog.toneDbToParam(0))
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            ToneSlider(stringResource(R.string.bass), s.bass, enabled && toneOn) { vm.client.setBass(it) }
+            Spacer(Modifier.height(16.dp))
+            ToneSlider(stringResource(R.string.treble), s.treble, enabled && toneOn) { vm.client.setTreble(it) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            TextAction(stringResource(R.string.tone_reset), enabled = enabled && toneOn && !flat) {
+                vm.client.setBass(Catalog.toneDbToParam(0))
+                vm.client.setTreble(Catalog.toneDbToParam(0))
+            }
         }
     }
 }
 
 @Composable
 private fun ToneSlider(label: String, param: Int?, enabled: Boolean, onSet: (Int) -> Unit) {
-    val tick = rememberTick()
-    var drag by remember { mutableStateOf<Float?>(null) }
-    val db = drag ?: Catalog.toneParamToDb(param ?: 6).toFloat()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (enabled) Hifi.Text else Hifi.Faint, modifier = Modifier.width(72.dp))
-        ValueSlider(
+    val c = Av.colors
+    var drag by remember { mutableStateOf<Int?>(null) }
+    val db = drag ?: Catalog.toneParamToDb(param ?: 6)
+    val readout = Catalog.formatToneDb(db).replace('-', '−')
+    Column {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(label, style = MaterialTheme.typography.titleMedium, color = if (enabled) c.text else c.faint, modifier = Modifier.weight(1f))
+            Text(localDecimal(readout), style = AvType.number, color = if (enabled) c.hue else c.faint)
+        }
+        Spacer(Modifier.height(10.dp))
+        BipolarSlider(
             value = db,
-            onValueChange = {
-                if (it.roundToInt() != db.roundToInt()) tick()
-                drag = it
-            },
+            range = -6..6,
+            enabled = enabled,
+            accessibilityLabel = label,
+            readout = readout,
+            onValueChange = { drag = it },
             onValueChangeFinished = {
-                drag?.let { onSet(Catalog.toneDbToParam(it.roundToInt())) }
+                drag?.let { onSet(Catalog.toneDbToParam(it)) }
                 drag = null
             },
-            valueRange = -6f..6f,
-            steps = 11,
-            enabled = enabled,
-            modifier = Modifier.weight(1f),
-            colors = SliderDefaults.colors(
-                thumbColor = Hifi.Phosphor,
-                activeTrackColor = Hifi.Phosphor,
-                inactiveTrackColor = Hifi.Line,
-                activeTickColor = Hifi.Ink.copy(alpha = 0.4f),
-                inactiveTickColor = Hifi.Muted.copy(alpha = 0.4f),
-            ),
-        )
-        Text(
-            Catalog.formatToneDb(db.roundToInt()),
-            fontFamily = BarlowCondensed,
-            style = MaterialTheme.typography.titleMedium,
-            color = if (enabled) Hifi.Text else Hifi.Faint,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(min = 64.dp),
         )
     }
 }
