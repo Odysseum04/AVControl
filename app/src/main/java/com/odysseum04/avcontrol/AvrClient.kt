@@ -57,6 +57,8 @@ data class AvrState(
     val tunerPresetClass: String? = null,
     val tunerPresetNumber: String? = null,
     val tunerStationName: String? = null,
+    /** Preset names reported by ?TQ, keyed like "B4". */
+    val tunerPresetNames: Map<String, String> = emptyMap(),
     // Network / USB metadata
     val mediaTitle: String? = null,
     val mediaArtist: String? = null,
@@ -191,7 +193,7 @@ class AvrClient(private val scope: CoroutineScope) {
             backoffSec = 2
             attempt = 0
             tunerNames.clear()
-            _state.update { it.copy(link = Link.Connected(target, s.port)) }
+            _state.update { it.copy(link = Link.Connected(target, s.port), tunerPresetNames = emptyMap()) }
 
             sessionJobs += launch { writeLoop(s, box) }
             sessionJobs += launch { readLoop(s) }
@@ -365,10 +367,11 @@ class AvrClient(private val scope: CoroutineScope) {
                 _state.update {
                     val cls = it.tunerPresetClass
                     val num = it.tunerPresetNumber
+                    val names = it.tunerPresetNames + (key to name)
                     if (cls != null && num != null && Catalog.tunerPresetKey(cls, num) == key) {
-                        it.copy(tunerStationName = name.ifBlank { null })
+                        it.copy(tunerStationName = name.ifBlank { null }, tunerPresetNames = names)
                     } else {
-                        it
+                        it.copy(tunerPresetNames = names)
                     }
                 }
             }
