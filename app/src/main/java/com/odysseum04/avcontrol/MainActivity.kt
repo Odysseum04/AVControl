@@ -8,6 +8,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.odysseum04.avcontrol.ui.AppRoot
+import com.odysseum04.avcontrol.ui.theme.HifiTheme
 
 class MainActivity : ComponentActivity() {
     private val vm: AvrViewModel by viewModels()
@@ -16,14 +18,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        setContent { PioneerTheme { RemoteApp(vm) } }
+        setContent { HifiTheme { AppRoot(vm) } }
     }
 
     override fun onStart() {
         super.onStart()
-        vm.connectIfNeeded()
+        vm.onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) vm.onBackground()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when (keyCode) {
