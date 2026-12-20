@@ -3,14 +3,12 @@
     <string name="default_receiver_name" translatable="false">Pioneer VSX-922</string>
 
     <!-- Tabs and navigation -->
-    <string name="tab_remote">Remote</string>
     <string name="tab_sound">Sound</string>
     <string name="tab_settings">Settings</string>
     <string name="back">Back</string>
     <string name="switch_receiver">Change receiver</string>
 
     <!-- Link status -->
-    <string name="status_on">On</string>
     <string name="status_standby">Standby</string>
     <string name="status_connected">Connected</string>
     <string name="status_connecting">Connecting…</string>
@@ -30,21 +28,17 @@
     <string name="command_rejected">The receiver can\'t do that right now (%1$s)</string>
 
     <!-- Remote -->
-    <string name="zone_main">Main room</string>
     <string name="zone_2">Zone 2</string>
     <string name="power">Power</string>
-    <string name="power_zone2">Zone 2 power</string>
     <string name="volume">Volume</string>
     <string name="volume_up">Volume up</string>
     <string name="volume_down">Volume down</string>
     <string name="mute">Mute</string>
     <string name="unmute">Sound on</string>
     <string name="muted">Muted</string>
-    <string name="edit_sources">Rename and hide sources</string>
     <string name="edit_sources_hint">Give each input the name of what is plugged into it.</string>
     <string name="receiver_menu">Receiver menu</string>
     <string name="receiver_menu_hint">Navigates the menu shown on the TV connected to the receiver.</string>
-    <string name="refresh">Refresh</string>
     <string name="menu_up">Up</string>
     <string name="menu_down">Down</string>
     <string name="menu_left">Left</string>
@@ -56,7 +50,7 @@
     <!-- Tuner -->
     <string name="band_fm">FM</string>
     <string name="band_am">AM</string>
-    <string name="tuning">Tuning</string>
+    <string name="tuning">Tune</string>
     <string name="tune_up">Tune up</string>
     <string name="tune_down">Tune down</string>
     <string name="preset">Preset</string>
@@ -68,7 +62,6 @@
     <string name="bluetooth_hint">Playback controls for the device paired with the Bluetooth adapter.</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
-    <string name="stop">Stop</string>
     <string name="previous">Previous</string>
     <string name="next">Next</string>
 
@@ -76,14 +69,10 @@
     <string name="sound_turn_on">Turn the receiver on to adjust the sound.</string>
     <string name="section_listening_mode">Listening mode</string>
     <string name="advanced_surround">Advanced surround</string>
-    <string name="section_tone">Bass and treble</string>
     <string name="tone_control">Tone</string>
-    <string name="tone_on_hint">Applies your bass and treble settings.</string>
-    <string name="tone_bypass_hint">Bypassed: the signal is left untouched.</string>
     <string name="bass">Bass</string>
     <string name="treble">Treble</string>
     <string name="tone_reset">Reset to 0 dB</string>
-    <string name="section_calibration">Pioneer processing</string>
     <string name="mcacc_memory">MCACC memory</string>
     <string name="phase_control">Phase control</string>
     <string name="dialog_enhancement">Dialogue</string>
@@ -99,7 +88,6 @@
 
     <!-- Receivers -->
     <string name="receivers_title">Receivers</string>
-    <string name="edit">Edit</string>
     <string name="search_network">Search the network</string>
     <string name="searching">Searching…</string>
     <string name="searching_hint">Asking devices on your Wi-Fi network…</string>
@@ -129,7 +117,6 @@
     <string name="settings_receivers">Receivers</string>
     <string name="settings_volume">Volume</string>
     <string name="volume_limit">Volume limit</string>
-    <string name="volume_limit_hint">The app never sets the volume above this.</string>
     <string name="volume_keys">Phone volume buttons</string>
     <string name="volume_keys_hint">Use them to change the receiver\'s volume while the app is open.</string>
     <string name="wake_up">Wake the receiver</string>
@@ -172,29 +159,104 @@
     <!-- Welcome -->
     <string name="welcome_body">Keep this phone on the same Wi-Fi network as the receiver. The search starts on its own.</string>
     <string name="welcome_tip">Nothing found? On the receiver, turn on network standby in the network setup menu so it can be controlled over Wi-Fi, even in standby.</string>
-    <string name="status_zone2_on">Zone 2 on</string>
-    <string name="status_zone2_off">Zone 2 off</string>
-    <string name="standby_title">%1$s is in standby</string>
-    <string name="zone2_off_title">Zone 2 is off</string>
-    <string name="last_source">Last source: %1$s</string>
     <string name="turn_on">Turn on</string>
     <string name="reading_state">Reading the receiver\'s state…</string>
-    <string name="zone2_output">Zone 2 analog output</string>
     <string name="section_sources">Sources</string>
-    <string name="presets">Presets</string>
     <string name="current_mode">Current mode: %1$s</string>
     <string name="phase_control_hint">Keeps the subwoofer in time with the speakers.</string>
-    <string name="active_receiver_line">Active receiver: %1$s</string>
     <string name="badge_active">Active</string>
     <string name="theme">Theme</string>
     <string name="theme_auto">Automatic</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_hint">Automatic follows the phone\'s setting.</string>
     <string name="edit_sources_row_hint">Rename or hide inputs.</string>
     <string name="version">Version</string>
     <string name="mode_stereo">Stereo</string>
     <string name="mode_extended_stereo">Extended stereo</string>
     <string name="welcome_title">Let\'s find your receiver</string>
     <string name="host_port">%1$s, port %2$d</string>
+
+    <!-- Moments -->
+    <string name="close">Close</string>
+    <string name="home_status_on">On, main room</string>
+    <string name="home_status_on_zone2">On, with Zone 2</string>
+    <string name="home_status_standby_zone2">Standby, Zone 2 on</string>
+    <string name="moment_in_progress">Playing</string>
+    <string name="moment_start">Start</string>
+    <string name="moment_zone2_short">Zone 2</string>
+    <string name="create_moment">Create a moment</string>
+    <string name="all_sources">All sources</string>
+    <string name="dock_mute">Mute</string>
+    <string name="dock_sound">Sound</string>
+    <string name="dock_menu">Receiver menu</string>
+    <string name="rooms">Rooms</string>
+    <string name="preset_named">Preset %1$s</string>
+    <string name="standby_headline">Standby</string>
+    <string name="standby_body">Pick a moment: the receiver turns on and sets everything at once.</string>
+    <string name="standby_body_empty">Turn the receiver on, then create moments to set everything in one tap.</string>
+    <string name="turn_on_no_moment">Turn on without a moment</string>
+    <string name="sound_subtitle">Main room, set on the receiver</string>
+    <string name="refresh_state">Read the receiver\'s state again</string>
+    <string name="rooms_subtitle">%1$s, main room and Zone 2</string>
+    <string name="room_main_on">Main room, %1$s</string>
+    <string name="room_main_off">Main room, standby</string>
+    <string name="room_zone2_on">Zone 2, %1$s</string>
+    <string name="room_zone2_off">Off</string>
+    <string name="turn_all_off">Turn everything off</string>
+    <string name="source">Source</string>
+    <string name="volume_zone2">Zone 2 volume</string>
+    <string name="new_moment">New moment</string>
+    <string name="edit_moment">Edit moment</string>
+    <string name="delete_moment">Delete moment</string>
+    <string name="delete_moment_title">Delete “%1$s”?</string>
+    <string name="delete_moment_body">The moment leaves the home screen. The receiver\'s settings do not change.</string>
+    <string name="moment_name_placeholder">Drinks, Movie night…</string>
+    <string name="moment_shape">Shape</string>
+    <string name="moment_shape_n">Shape %1$d</string>
+    <string name="moment_color">Colour</string>
+    <string name="moment_icon">Icon</string>
+    <string name="keep_current">Leave as is</string>
+    <string name="moment_volume">Starting volume</string>
+    <string name="moment_volume_keep">Keeps the current volume</string>
+    <string name="moment_zone2">Also turn on Zone 2</string>
+    <string name="moment_zone2_on">Zone 2 turns on with this moment</string>
+    <string name="moment_zone2_off">Zone 2 stays as it is</string>
+    <string name="moment_zone2_source">Zone 2 source</string>
+    <string name="moment_editor_hint">Tapping the tile turns the receiver on if needed, then sets the source, mode, volume and Zone 2.</string>
+    <string name="save_moment">Save moment</string>
+    <string name="moments_title">Moments</string>
+    <string name="moments_hint">Tap a moment to edit it. On the home screen, a long press on a tile does the same.</string>
+    <string name="moments_empty">No moments yet.</string>
+    <string name="move_up">Move %1$s up</string>
+    <string name="move_down">Move %1$s down</string>
+    <string name="section_customise">Personalise</string>
+    <string name="volume_limit_line">The slider stops at %1$s</string>
+    <plurals name="moments_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="other">%d moments</item>
+    </plurals>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_pink">Raspberry</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_green">Green</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_graphite">Graphite</string>
+    <string name="icon_movie">Movie</string>
+    <string name="icon_music">Music</string>
+    <string name="icon_tv">TV</string>
+    <string name="icon_game">Game</string>
+    <string name="icon_radio">Radio</string>
+    <string name="icon_drink">Glass</string>
+    <string name="icon_party">Party</string>
+    <string name="icon_night">Night</string>
+    <string name="icon_speaker">Speaker</string>
+    <string name="icon_star">Star</string>
+    <string name="mode_drama">Drama</string>
+    <string name="mode_mono_film">Mono film</string>
+    <string name="mode_ent_show">Ent. show</string>
+    <string name="mode_expanded">Expanded</string>
+    <string name="mode_adv_game">Adv. game</string>
+    <string name="mode_classical">Classical</string>
+    <string name="mode_unplugged">Unplugged</string>
 </resources>

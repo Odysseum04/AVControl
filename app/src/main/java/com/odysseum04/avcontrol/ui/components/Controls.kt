@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +26,17 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SheetState
@@ -47,13 +54,18 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,6 +81,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.odysseum04.avcontrol.R
 import com.odysseum04.avcontrol.ui.theme.Av
 import com.odysseum04.avcontrol.ui.theme.AvType
 import kotlinx.coroutines.delay
@@ -97,11 +111,27 @@ fun rememberPress(): () -> Unit {
 @Composable
 fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
     val c = Av.colors
-    Column(modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
-        Text(title, style = AvType.page, color = c.text, modifier = Modifier.semantics { heading() })
+    Column(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+        Text(title, style = AvType.page, color = c.deep, modifier = Modifier.semantics { heading() })
         if (subtitle != null) {
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp))
         }
+    }
+}
+
+/** Back arrow at the top left of a page. */
+@Composable
+fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Box(modifier.padding(top = 8.dp)) {
+        RoundButton(
+            Icons.AutoMirrored.Rounded.ArrowBack,
+            stringResource(R.string.back),
+            enabled = true,
+            size = 48.dp,
+            container = Color.Transparent,
+            content = Av.colors.text,
+            onClick = onBack,
+        )
     }
 }
 
@@ -113,7 +143,7 @@ fun SectionTitle(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp).heightIn(min = 24.dp),
+        modifier.fillMaxWidth().padding(top = 24.dp, bottom = 10.dp).heightIn(min = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -126,49 +156,75 @@ fun SectionTitle(
     }
 }
 
+/** Small muted label above a settings group. */
+@Composable
+fun GroupLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+        color = Av.colors.muted,
+        modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+    )
+}
+
 // ---------------------------------------------------------------- grouped lists
 
 /**
- * Rows stacked on one rounded surface, with a hairline between each. Rows that measure zero
- * (hidden by an animation) get no line.
+ * Rows stacked as one segmented list: each row on its own surface, 3 dp apart, the outer corners
+ * rounder than the inner ones. Rows that measure zero (hidden by an animation) get no surface.
  */
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = Av.colors
-    val lines = remember { LineHolder() }
+    val rows = remember { RowHolder() }
     Layout(
         content = content,
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(c.surface)
-            .drawWithContent {
-                drawContent()
-                val stroke = 1.dp.toPx()
-                lines.ys.forEach { y -> drawLine(c.line, Offset(0f, y + stroke / 2), Offset(size.width, y + stroke / 2), stroke) }
+            .drawBehind {
+                val outer = CornerRadius(22.dp.toPx())
+                val inner = CornerRadius(6.dp.toPx())
+                val list = rows.list
+                list.forEachIndexed { i, (top, height) ->
+                    val first = i == 0
+                    val last = i == list.lastIndex
+                    val path = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                Rect(0f, top, size.width, top + height),
+                                topLeft = if (first) outer else inner,
+                                topRight = if (first) outer else inner,
+                                bottomLeft = if (last) outer else inner,
+                                bottomRight = if (last) outer else inner,
+                            )
+                        )
+                    }
+                    drawPath(path, c.surface)
+                }
             },
     ) { measurables, constraints ->
+        val gap = 3.dp.roundToPx()
         val placeables = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
-        val height = placeables.sumOf { it.height }
+        val visible = placeables.count { it.height > 0 }
+        val height = placeables.sumOf { it.height } + gap * (visible - 1).coerceAtLeast(0)
         layout(constraints.maxWidth, height) {
-            val ys = ArrayList<Float>()
+            val list = ArrayList<Pair<Float, Float>>()
             var y = 0
-            var seen = false
             placeables.forEach { p ->
                 if (p.height > 0) {
-                    if (seen) ys += y.toFloat()
-                    seen = true
+                    if (list.isNotEmpty()) y += gap
+                    list += y.toFloat() to p.height.toFloat()
                 }
                 p.place(0, y)
                 y += p.height
             }
-            lines.ys = ys
+            rows.list = list
         }
     }
 }
 
-private class LineHolder {
-    var ys: List<Float> = emptyList()
+private class RowHolder {
+    var list: List<Pair<Float, Float>> = emptyList()
 }
 
 /** Plain block inside a [Group]: a title, an optional line, then any control. */
@@ -199,9 +255,9 @@ fun GroupBlock(
 
 /** Icon in a soft well, at the start of a settings row. */
 @Composable
-fun RowIcon(icon: ImageVector, modifier: Modifier = Modifier, well: Color = Av.colors.tint, tint: Color = Av.colors.hue) {
+fun RowIcon(icon: ImageVector, modifier: Modifier = Modifier, well: Color = Av.colors.raised, tint: Color = Av.colors.deep) {
     Box(
-        modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(well),
+        modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(well),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
@@ -253,9 +309,9 @@ fun AvSwitch(checked: Boolean, enabled: Boolean = true) {
             checkedThumbColor = c.onHue,
             checkedTrackColor = c.hue,
             checkedBorderColor = c.hue,
-            uncheckedThumbColor = c.faint,
-            uncheckedTrackColor = c.raised,
-            uncheckedBorderColor = c.faint,
+            uncheckedThumbColor = c.muted,
+            uncheckedTrackColor = c.tint,
+            uncheckedBorderColor = c.line,
             disabledCheckedThumbColor = c.surface,
             disabledCheckedTrackColor = c.hue.copy(alpha = 0.38f),
             disabledCheckedBorderColor = Color.Transparent,
@@ -314,9 +370,9 @@ fun Badge(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
-        color = c.hue,
+        color = c.onHue,
         maxLines = 1,
-        modifier = modifier.clip(RoundedCornerShape(10.dp)).background(c.tint).padding(horizontal = 10.dp, vertical = 4.dp),
+        modifier = modifier.clip(CircleShape).background(c.hue).padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -328,7 +384,7 @@ fun PowerButton(
     enabled: Boolean,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    size: Dp = 56.dp,
+    size: Dp = 48.dp,
     onClick: () -> Unit,
 ) {
     val c = Av.colors
@@ -337,17 +393,18 @@ fun PowerButton(
     val tint by animateColorAsState(
         when {
             !enabled -> c.faint
-            lit -> c.hue
-            else -> c.muted
+            lit -> c.onHue
+            else -> c.deep
         },
         label = "powerTint",
     )
+    val bg by animateColorAsState(if (lit) c.hue else c.surface, label = "powerBg")
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .background(if (lit) c.surface else c.raised)
-            .then(if (lit) Modifier.border(1.5.dp, c.line, CircleShape) else Modifier)
+            .background(bg)
+            .then(if (!lit) Modifier.border(1.5.dp, c.line, CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Switch) { press(); onClick() }
             .semantics {
                 this.contentDescription = contentDescription
@@ -355,7 +412,7 @@ fun PowerButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.Rounded.PowerSettingsNew, null, tint = tint, modifier = Modifier.size(size * 0.46f))
+        Icon(Icons.Rounded.PowerSettingsNew, null, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -368,8 +425,8 @@ fun RoundButton(
     modifier: Modifier = Modifier,
     size: Dp = 52.dp,
     active: Boolean = false,
-    container: Color = Av.colors.surface,
-    content: Color = Av.colors.text,
+    container: Color = Av.colors.raised,
+    content: Color = Av.colors.deep,
     iconSize: Dp = (size * 0.46f).coerceAtMost(28.dp),
     onClick: () -> Unit,
 ) {
@@ -398,7 +455,42 @@ fun RoundButton(
     }
 }
 
-/** Round button that keeps stepping while held (volume, tuning, presets). */
+/**
+ * Steps once on tap, then keeps stepping while the finger stays down (volume, tuning, presets).
+ * TalkBack gets a plain click.
+ */
+@Composable
+fun Modifier.repeatOnHold(enabled: Boolean, contentDescription: String, onStep: () -> Unit): Modifier {
+    val scope = rememberCoroutineScope()
+    val step by rememberUpdatedState(onStep)
+    val tick = rememberTick()
+    return this
+        .semantics {
+            this.contentDescription = contentDescription
+            role = Role.Button
+            if (enabled) onClick { step(); true }
+        }
+        .pointerInput(enabled) {
+            if (!enabled) return@pointerInput
+            detectTapGestures(onPress = {
+                val job = scope.launch {
+                    tick(); step()
+                    delay(420.milliseconds)
+                    while (true) {
+                        tick(); step()
+                        delay(140.milliseconds)
+                    }
+                }
+                try {
+                    awaitRelease()
+                } finally {
+                    job.cancel()
+                }
+            })
+        }
+}
+
+/** Round or rounded button that keeps stepping while held. */
 @Composable
 fun StepButton(
     icon: ImageVector,
@@ -406,44 +498,21 @@ fun StepButton(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 52.dp,
-    container: Color = Av.colors.surface,
+    height: Dp = size,
+    shape: Shape = CircleShape,
+    container: Color = Av.colors.raised,
     onStep: () -> Unit,
 ) {
     val c = Av.colors
-    val scope = rememberCoroutineScope()
-    val step by rememberUpdatedState(onStep)
-    val tick = rememberTick()
     Box(
         modifier
-            .size(size)
-            .clip(CircleShape)
+            .size(size, height)
+            .clip(shape)
             .background(container)
-            .semantics {
-                this.contentDescription = contentDescription
-                role = Role.Button
-                if (enabled) onClick { step(); true }
-            }
-            .pointerInput(enabled) {
-                if (!enabled) return@pointerInput
-                detectTapGestures(onPress = {
-                    val job = scope.launch {
-                        tick(); step()
-                        delay(420.milliseconds)
-                        while (true) {
-                            tick(); step()
-                            delay(140.milliseconds)
-                        }
-                    }
-                    try {
-                        awaitRelease()
-                    } finally {
-                        job.cancel()
-                    }
-                })
-            },
+            .repeatOnHold(enabled, contentDescription, onStep),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = if (enabled) c.text else c.faint, modifier = Modifier.size((size * 0.5f).coerceAtMost(26.dp)))
+        Icon(icon, contentDescription = null, tint = if (enabled) c.deep else c.faint, modifier = Modifier.size((size * 0.5f).coerceAtMost(26.dp)))
     }
 }
 
@@ -463,16 +532,17 @@ fun PillButton(
     val c = Av.colors
     val press = rememberPress()
     val (bg, fg) = when (style) {
-        PillStyle.SURFACE -> c.surface to c.text
-        PillStyle.RAISED -> c.raised to c.text
+        PillStyle.SURFACE -> Color.Transparent to c.deep
+        PillStyle.RAISED -> c.raised to c.deep
         PillStyle.HUE -> c.hue to c.onHue
-        PillStyle.INVERSE -> c.text to c.bg
+        PillStyle.INVERSE -> c.deep to c.bg
     }
     Row(
         modifier
             .heightIn(min = height)
             .clip(CircleShape)
             .background(if (enabled) bg else c.raised.copy(alpha = 0.6f))
+            .then(if (style == PillStyle.SURFACE) Modifier.border(1.5.dp, c.line, CircleShape) else Modifier)
             .clickable(enabled = enabled, role = Role.Button) { press(); onClick() }
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -485,7 +555,7 @@ fun PillButton(
         }
         Text(
             text,
-            style = if (style == PillStyle.INVERSE) MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.labelLarge,
+            style = if (height >= 60.dp) MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp) else MaterialTheme.typography.labelLarge,
             color = tint,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -524,8 +594,8 @@ fun TextAction(
 // ---------------------------------------------------------------- selection
 
 /**
- * Mutually exclusive options sharing one track. Defaults fit the room switch on the remote;
- * inside a group, pass the raised colour as [container].
+ * Mutually exclusive options as a connected button group: each option on its own tint, 3 dp apart,
+ * the selected one filled with the hue and fully rounded.
  */
 @Composable
 fun Segmented(
@@ -533,44 +603,41 @@ fun Segmented(
     selected: Int,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    height: Dp = 52.dp,
-    container: Color = Av.colors.surface,
-    selectedContainer: Color = Av.colors.raised,
-    selectedContent: Color = Av.colors.text,
-    textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    height: Dp = 44.dp,
+    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
     onSelect: (Int) -> Unit,
 ) {
     val c = Av.colors
     val press = rememberPress()
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(CircleShape)
-            .background(container)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
+    val full = height / 2
+    val inner = 6.dp
+    Row(modifier.fillMaxWidth().height(height), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEachIndexed { i, label ->
             val isSel = i == selected
-            val bg by animateColorAsState(if (isSel) selectedContainer else container.copy(alpha = 0f), label = "segBg")
+            val bg by animateColorAsState(if (isSel && enabled) c.hue else c.tint, label = "segBg")
+            val shape = when {
+                isSel -> RoundedCornerShape(full)
+                options.size == 1 -> RoundedCornerShape(full)
+                i == 0 -> RoundedCornerShape(topStart = full, bottomStart = full, topEnd = inner, bottomEnd = inner)
+                i == options.lastIndex -> RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = full, bottomEnd = full)
+                else -> RoundedCornerShape(inner)
+            }
             Box(
                 Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .height(height - 8.dp)
-                    .clip(CircleShape)
+                    .fillMaxHeight()
+                    .clip(shape)
                     .background(bg)
                     .selectable(selected = isSel, enabled = enabled, role = Role.Tab) { press(); onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = textStyle.copy(fontWeight = if (isSel) FontWeight.SemiBold else FontWeight.Medium),
+                    style = textStyle,
                     color = when {
                         !enabled -> c.faint
-                        isSel -> selectedContent
-                        else -> c.muted
+                        isSel -> c.onHue
+                        else -> c.deep
                     },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -598,25 +665,25 @@ fun <T> ChipFlow(
     ) {
         items.forEach { (id, label) ->
             val isSel = id == selected
-            val bg by animateColorAsState(if (isSel) c.hue else c.surface, label = "chipBg")
+            val bg by animateColorAsState(if (isSel && enabled) c.hue else Color.Transparent, label = "chipBg")
+            val shape = RoundedCornerShape(if (isSel) 20.dp else 12.dp)
             Box(
                 Modifier
-                    .heightIn(min = 42.dp)
-                    .clip(CircleShape)
+                    .heightIn(min = 40.dp)
+                    .clip(shape)
                     .background(bg)
+                    .then(if (!isSel) Modifier.border(1.5.dp, c.line, shape) else Modifier)
                     .selectable(selected = isSel, enabled = enabled, role = Role.RadioButton) { press(); onPick(id) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                    ),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                     color = when {
                         !enabled -> c.faint
                         isSel -> c.onHue
-                        else -> c.text
+                        else -> c.deep
                     },
                     maxLines = 1,
                 )
@@ -639,12 +706,12 @@ fun <T> NumberRow(
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items.forEach { (id, label) ->
             val isSel = id == selected
-            val bg by animateColorAsState(if (isSel && enabled) c.hue else c.raised, label = "numBg")
+            val bg by animateColorAsState(if (isSel && enabled) c.hue else c.tint, label = "numBg")
             Box(
                 Modifier
                     .weight(1f)
                     .height(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(if (isSel) 22.dp else 12.dp))
                     .background(bg)
                     .selectable(selected = isSel, enabled = enabled, role = Role.RadioButton) { press(); onPick(id) },
                 contentAlignment = Alignment.Center,
@@ -655,7 +722,7 @@ fun <T> NumberRow(
                     color = when {
                         !enabled -> c.faint
                         isSel -> c.onHue
-                        else -> c.text
+                        else -> c.deep
                     },
                     textAlign = TextAlign.Center,
                 )
@@ -716,3 +783,49 @@ fun Field(
 @Composable
 fun rememberFullSheetState(): SheetState =
     rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+
+/**
+ * Bottom sheet of the remote: rounded top, a short handle, a large title with a line under it and
+ * a close button. The content scrolls when it is taller than the screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AvSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    subtitle: String? = null,
+    scrollable: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Av.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberFullSheetState(),
+        containerColor = c.surface,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        dragHandle = {
+            Box(Modifier.padding(top = 12.dp, bottom = 6.dp).size(36.dp, 4.dp).clip(CircleShape).background(c.line))
+        },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = AvType.sheet, color = c.deep, modifier = Modifier.semantics { heading() })
+                    if (subtitle != null) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(top = 2.dp))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                RoundButton(Icons.Rounded.Close, stringResource(R.string.close), enabled = true, size = 44.dp, iconSize = 22.dp, onClick = onDismiss)
+            }
+            content()
+        }
+    }
+}

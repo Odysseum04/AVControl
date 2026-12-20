@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -54,6 +55,7 @@ import com.odysseum04.avcontrol.ui.components.RowIcon
 import com.odysseum04.avcontrol.ui.components.Segmented
 import com.odysseum04.avcontrol.ui.components.rememberFullSheetState
 import com.odysseum04.avcontrol.ui.theme.Av
+import com.odysseum04.avcontrol.ui.theme.AvType
 
 /** Bottom sheet opened from the receiver name: switch, edit, add or discover receivers. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,7 +67,12 @@ fun ReceiversSheet(vm: AvrViewModel, onDismiss: () -> Unit) {
 
     DisposableEffect(Unit) { onDispose { vm.stopDiscovery() } }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberFullSheetState(), containerColor = c.bg) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberFullSheetState(),
+        containerColor = c.bg,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+    ) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -74,7 +81,7 @@ fun ReceiversSheet(vm: AvrViewModel, onDismiss: () -> Unit) {
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Text(stringResource(R.string.receivers_title), style = MaterialTheme.typography.titleLarge, color = c.text)
+            Text(stringResource(R.string.receivers_title), style = AvType.sheet, color = c.deep)
             Spacer(Modifier.height(14.dp))
             ReceiversGroup(vm, onPicked = onDismiss, onEdit = { editing = it }, onAdd = { adding = true })
         }
@@ -161,7 +168,7 @@ private fun ProfileRow(
             .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RowIcon(Icons.Rounded.Speaker)
+        if (active) RowIcon(Icons.Rounded.Speaker, well = c.hue, tint = c.onHue) else RowIcon(Icons.Rounded.Speaker)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -259,11 +266,6 @@ fun ProfileEditorDialog(
                 Segmented(
                     listOf("8102", "23"),
                     selected = if (port23) 1 else 0,
-                    height = 44.dp,
-                    container = c.raised,
-                    selectedContainer = c.hue,
-                    selectedContent = c.onHue,
-                    textStyle = MaterialTheme.typography.labelLarge,
                 ) { port23 = it == 1; testResult = null }
                 Field(
                     mac,

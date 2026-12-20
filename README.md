@@ -4,8 +4,9 @@ Télécommande Android pour amplis Pioneer pilotables en réseau (développée e
 
 ## Fonctions
 
+- **Moments** : un geste pour lancer une scène (source, mode d'écoute, volume, zone 2). Chaque moment a sa forme, sa couleur et son icône, et l'interface prend la couleur du moment en cours. Création et modification depuis l'accueil (appui long sur une tuile).
 - **Découverte automatique** de l'ampli sur le Wi-Fi (SSDP/UPnP, puis vérification par une commande `?P`), ou saisie manuelle de l'adresse.
-- **Pièce principale et zone 2** : marche/veille, volume (molette relative, boutons +/−, bouton muet), choix de la source.
+- **Pièce principale et zone 2** : marche/veille, volume (curseur, boutons +/− maintenus, bouton muet), choix de la source.
 - **Limite de volume** par ampli : l'app n'envoie jamais de valeur au-dessus.
 - **Radio** : FM/AM, fréquence, stations mémorisées (banques A à G, 1 à 9), nom de station.
 - **Radio Internet, serveur média, favoris, USB, Bluetooth** : titre, artiste, album, format, et commandes de lecture adaptées à la source.
@@ -33,10 +34,11 @@ Prérequis : Android Studio récent (AGP 9.5), JDK 25 pour le daemon Gradle, SDK
 | `AvrClient.kt` | Session TCP avec l'ampli : file de commandes, lecture des réponses, état, reconnexion automatique. |
 | `DeviceDiscovery.kt` | Découverte SSDP, test de connexion, Wake-on-LAN. |
 | `SettingsStore.kt` | Préférences et amplis enregistrés (compatibles avec la première version de l'app). |
-| `AvrViewModel.kt` | Relie l'UI au client et aux réglages. |
-| `ui/theme` | Palette « façade hi-fi », typographies Barlow et Doto (afficheur à points). |
-| `ui/components` | Molette de volume, boutons, grilles de choix, afficheur. |
-| `ui/screens` | Écrans : télécommande, son, réglages, accueil, mode simple, console, éditeur de sources. |
+| `Moments.kt` | Moments (scènes) : modèle, moments par défaut, sauvegarde JSON. |
+| `AvrViewModel.kt` | Relie l'UI au client et aux réglages, lance les moments. |
+| `ui/theme` | Palettes claires et sombres de chaque couleur de moment (contraste vérifié par les tests), typographie Google Sans. |
+| `ui/components` | Tuiles et formes des moments, curseur de volume, boutons, sélecteurs, feuilles. |
+| `ui/screens` | Écrans : accueil, feuilles Son / Menu ampli / Pièces, éditeur de moments, réglages, mode simple, console, éditeur de sources. |
 
 ## Notes sur le protocole
 
