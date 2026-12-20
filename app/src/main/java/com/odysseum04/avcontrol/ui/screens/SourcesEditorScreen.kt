@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.odysseum04.avcontrol.AvrViewModel
@@ -61,11 +62,11 @@ fun SourcesEditorScreen(vm: AvrViewModel, onBack: () -> Unit) {
             .padding(horizontal = 20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, onClick = onBack)
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, container = Color.Transparent, content = c.text, onClick = onBack)
             Spacer(Modifier.weight(1f))
             RoundButton(Icons.Rounded.RestartAlt, stringResource(R.string.reset), enabled = true, size = 48.dp) { confirmReset = true }
         }
-        Text(stringResource(R.string.section_sources), style = AvType.page, color = c.text, modifier = Modifier.padding(top = 12.dp))
+        Text(stringResource(R.string.section_sources), style = AvType.page, color = c.deep, modifier = Modifier.padding(top = 12.dp))
         Text(
             stringResource(R.string.edit_sources_hint),
             style = MaterialTheme.typography.bodyMedium,
@@ -104,7 +105,7 @@ fun SourcesEditorScreen(vm: AvrViewModel, onBack: () -> Unit) {
                         enabled = true,
                         size = 44.dp,
                         container = c.surface,
-                        content = if (hidden) c.faint else c.hue,
+                        content = if (hidden) c.faint else c.deep,
                     ) { vm.toggleSourceHidden(src.id) }
                 }
             }

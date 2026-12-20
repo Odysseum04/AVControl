@@ -1,13 +1,11 @@
 <resources>
     <!-- Onglets et navigation -->
-    <string name="tab_remote">Télécommande</string>
     <string name="tab_sound">Son</string>
     <string name="tab_settings">Réglages</string>
     <string name="back">Retour</string>
     <string name="switch_receiver">Changer d\'ampli</string>
 
     <!-- État de la liaison -->
-    <string name="status_on">Allumé</string>
     <string name="status_standby">En veille</string>
     <string name="status_connected">Connecté</string>
     <string name="status_connecting">Connexion…</string>
@@ -27,21 +25,17 @@
     <string name="command_rejected">L\'ampli ne peut pas faire ça pour l\'instant (%1$s)</string>
 
     <!-- Télécommande -->
-    <string name="zone_main">Pièce principale</string>
     <string name="zone_2">Zone 2</string>
     <string name="power">Marche/arrêt</string>
-    <string name="power_zone2">Marche/arrêt de la zone 2</string>
     <string name="volume">Volume</string>
     <string name="volume_up">Monter le volume</string>
     <string name="volume_down">Baisser le volume</string>
     <string name="mute">Couper le son</string>
     <string name="unmute">Remettre le son</string>
     <string name="muted">Son coupé</string>
-    <string name="edit_sources">Renommer et masquer les sources</string>
     <string name="edit_sources_hint">Donnez à chaque entrée le nom de l\'appareil qui y est branché.</string>
     <string name="receiver_menu">Menu de l\'ampli</string>
     <string name="receiver_menu_hint">Pilote le menu affiché sur la télé reliée à l\'ampli.</string>
-    <string name="refresh">Actualiser</string>
     <string name="menu_up">Haut</string>
     <string name="menu_down">Bas</string>
     <string name="menu_left">Gauche</string>
@@ -53,7 +47,7 @@
     <!-- Tuner -->
     <string name="band_fm">FM</string>
     <string name="band_am">AM</string>
-    <string name="tuning">Fréquence</string>
+    <string name="tuning">Accord</string>
     <string name="tune_up">Fréquence suivante</string>
     <string name="tune_down">Fréquence précédente</string>
     <string name="preset">Préréglage</string>
@@ -65,7 +59,6 @@
     <string name="bluetooth_hint">Commandes de lecture de l\'appareil appairé à l\'adaptateur Bluetooth.</string>
     <string name="play">Lecture</string>
     <string name="pause">Pause</string>
-    <string name="stop">Stop</string>
     <string name="previous">Précédent</string>
     <string name="next">Suivant</string>
 
@@ -73,19 +66,15 @@
     <string name="sound_turn_on">Allumez l\'ampli pour régler le son.</string>
     <string name="section_listening_mode">Mode d\'écoute</string>
     <string name="advanced_surround">Surround avancé</string>
-    <string name="section_tone">Graves et aigus</string>
     <string name="tone_control">Tonalité</string>
-    <string name="tone_on_hint">Applique vos réglages de graves et d\'aigus.</string>
-    <string name="tone_bypass_hint">Désactivé : le signal n\'est pas modifié.</string>
     <string name="bass">Graves</string>
     <string name="treble">Aigus</string>
-    <string name="tone_reset">Remettre à zéro</string>
-    <string name="section_calibration">Traitements Pioneer</string>
+    <string name="tone_reset">Remettre à plat</string>
     <string name="mcacc_memory">Mémoire MCACC</string>
     <string name="phase_control">Phase Control</string>
     <string name="dialog_enhancement">Dialogues</string>
-    <string name="off">Arrêt</string>
-    <string name="flat">Neutre</string>
+    <string name="off">Non</string>
+    <string name="flat">Plat</string>
     <string name="sound_retriever">Sound Retriever</string>
     <string name="sound_retriever_hint">Restaure les détails perdus dans la musique compressée.</string>
     <string name="mcacc_eq">Égaliseur MCACC</string>
@@ -96,7 +85,6 @@
 
     <!-- Amplis -->
     <string name="receivers_title">Amplis</string>
-    <string name="edit">Modifier</string>
     <string name="search_network">Chercher sur le réseau</string>
     <string name="searching">Recherche…</string>
     <string name="searching_hint">Interrogation des appareils de votre réseau Wi-Fi…</string>
@@ -126,7 +114,6 @@
     <string name="settings_receivers">Amplis</string>
     <string name="settings_volume">Volume</string>
     <string name="volume_limit">Volume maximal</string>
-    <string name="volume_limit_hint">L\'app ne dépasse jamais ce niveau.</string>
     <string name="volume_keys">Boutons de volume du téléphone</string>
     <string name="volume_keys_hint">Ils règlent le volume de l\'ampli quand l\'app est ouverte.</string>
     <string name="wake_up">Réveiller l\'ampli</string>
@@ -169,29 +156,105 @@
     <!-- Accueil -->
     <string name="welcome_body">Gardez ce téléphone sur le même réseau Wi-Fi que l\'ampli. La recherche démarre toute seule.</string>
     <string name="welcome_tip">Rien trouvé ? Sur l\'ampli, activez la veille réseau dans le menu de configuration réseau pour qu\'il reste pilotable en Wi-Fi, même en veille.</string>
-    <string name="status_zone2_on">Zone 2 allumée</string>
-    <string name="status_zone2_off">Zone 2 éteinte</string>
-    <string name="standby_title">%1$s est en veille</string>
-    <string name="zone2_off_title">La zone 2 est éteinte</string>
-    <string name="last_source">Dernière source : %1$s</string>
     <string name="turn_on">Allumer</string>
     <string name="reading_state">Lecture de l\'état de l\'ampli…</string>
-    <string name="zone2_output">Sortie analogique de la zone 2</string>
     <string name="section_sources">Sources</string>
-    <string name="presets">Préréglages</string>
     <string name="current_mode">Mode actuel : %1$s</string>
     <string name="phase_control_hint">Aligne le caisson de basses sur les enceintes.</string>
-    <string name="active_receiver_line">Ampli actif : %1$s</string>
     <string name="badge_active">Actif</string>
     <string name="theme">Thème</string>
     <string name="theme_auto">Automatique</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
-    <string name="theme_hint">Automatique suit le réglage du téléphone.</string>
     <string name="edit_sources_row_hint">Renommer ou masquer des entrées.</string>
     <string name="version">Version</string>
     <string name="mode_stereo">Stéréo</string>
     <string name="mode_extended_stereo">Stéréo étendue</string>
     <string name="welcome_title">Trouvons votre ampli</string>
     <string name="host_port">%1$s, port %2$d</string>
+
+    <!-- Moments -->
+    <string name="close">Fermer</string>
+    <string name="home_status_on">Allumé, pièce principale</string>
+    <string name="home_status_on_zone2">Allumé, avec la zone 2</string>
+    <string name="home_status_standby_zone2">En veille, zone 2 allumée</string>
+    <string name="moment_in_progress">En cours</string>
+    <string name="moment_start">Lancer</string>
+    <string name="moment_zone2_short">zone 2</string>
+    <string name="create_moment">Créer un moment</string>
+    <string name="all_sources">Toutes les sources</string>
+    <string name="dock_mute">Muet</string>
+    <string name="dock_sound">Son</string>
+    <string name="dock_menu">Menu ampli</string>
+    <string name="rooms">Pièces</string>
+    <string name="preset_named">Préréglage %1$s</string>
+    <string name="standby_headline">En veille</string>
+    <string name="standby_body">Choisissez un moment : l\'ampli s\'allume et règle tout d\'un coup.</string>
+    <string name="standby_body_empty">Allumez l\'ampli, puis créez des moments pour tout régler en un geste.</string>
+    <string name="turn_on_no_moment">Allumer sans moment</string>
+    <string name="sound_subtitle">Pièce principale, réglé sur l\'ampli</string>
+    <string name="refresh_state">Relire l\'état de l\'ampli</string>
+    <string name="rooms_subtitle">%1$s, pièce principale et zone 2</string>
+    <string name="room_main_on">Pièce principale, %1$s</string>
+    <string name="room_main_off">Pièce principale, en veille</string>
+    <string name="room_zone2_on">Zone 2, %1$s</string>
+    <string name="room_zone2_off">Éteinte</string>
+    <string name="turn_all_off">Tout éteindre</string>
+    <string name="source">Source</string>
+    <string name="volume_zone2">Volume de la zone 2</string>
+    <string name="new_moment">Nouveau moment</string>
+    <string name="edit_moment">Modifier le moment</string>
+    <string name="delete_moment">Supprimer le moment</string>
+    <string name="delete_moment_title">Supprimer « %1$s » ?</string>
+    <string name="delete_moment_body">Le moment disparaît de l\'accueil. Les réglages de l\'ampli ne changent pas.</string>
+    <string name="moment_name_placeholder">Apéro, Soirée film…</string>
+    <string name="moment_shape">Forme</string>
+    <string name="moment_shape_n">Forme %1$d</string>
+    <string name="moment_color">Couleur</string>
+    <string name="moment_icon">Icône</string>
+    <string name="keep_current">Ne pas changer</string>
+    <string name="moment_volume">Volume au démarrage</string>
+    <string name="moment_volume_keep">Garde le volume en cours</string>
+    <string name="moment_zone2">Allumer aussi la zone 2</string>
+    <string name="moment_zone2_on">La zone 2 s\'allume avec ce moment</string>
+    <string name="moment_zone2_off">La zone 2 reste comme elle est</string>
+    <string name="moment_zone2_source">Source de la zone 2</string>
+    <string name="moment_editor_hint">Un appui sur la tuile allume l\'ampli si besoin, puis règle la source, le mode, le volume et la zone 2.</string>
+    <string name="save_moment">Enregistrer le moment</string>
+    <string name="moments_title">Moments</string>
+    <string name="moments_hint">Touchez un moment pour le modifier. Sur l\'accueil, un appui long sur une tuile fait de même.</string>
+    <string name="moments_empty">Aucun moment pour l\'instant.</string>
+    <string name="move_up">Monter %1$s</string>
+    <string name="move_down">Descendre %1$s</string>
+    <string name="section_customise">Personnaliser</string>
+    <string name="volume_limit_line">Le curseur s\'arrête à %1$s</string>
+    <plurals name="moments_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="many">%d moments</item>
+        <item quantity="other">%d moments</item>
+    </plurals>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_pink">Framboise</string>
+    <string name="color_blue">Bleu</string>
+    <string name="color_green">Vert</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_teal">Sarcelle</string>
+    <string name="color_graphite">Graphite</string>
+    <string name="icon_movie">Film</string>
+    <string name="icon_music">Musique</string>
+    <string name="icon_tv">Télé</string>
+    <string name="icon_game">Jeu</string>
+    <string name="icon_radio">Radio</string>
+    <string name="icon_drink">Verre</string>
+    <string name="icon_party">Fête</string>
+    <string name="icon_night">Nuit</string>
+    <string name="icon_speaker">Enceinte</string>
+    <string name="icon_star">Étoile</string>
+    <string name="mode_drama">Drame</string>
+    <string name="mode_mono_film">Film mono</string>
+    <string name="mode_ent_show">Spectacle</string>
+    <string name="mode_expanded">Étendu</string>
+    <string name="mode_adv_game">Jeu avancé</string>
+    <string name="mode_classical">Classique</string>
+    <string name="mode_unplugged">Acoustique</string>
 </resources>
