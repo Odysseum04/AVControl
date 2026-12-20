@@ -43,9 +43,9 @@ object DeviceDiscovery {
     private const val PING_COMMAND = "?P\r"
 
     /**
-     * Point 3 & 4:
-     * Discovers receivers via SSDP, fetches UPnP description XML, extracts manufacturer,
-     * model, friendlyName, and TCP port, then verifies TCP communication via ping and fallback.
+     * Finds receivers on the local network: SSDP M-SEARCH, then the UPnP description of each
+     * answer (manufacturer, model, friendly name, IP-control port), then a `?P` ping over TCP
+     * to keep only devices that really speak the Pioneer protocol.
      */
     suspend fun discoverReceivers(
         context: Context,
@@ -85,7 +85,7 @@ object DeviceDiscovery {
                     append("MAN: \"ssdp:discover\"\r\n")
                     append("MX: 2\r\n")
                     append("ST: $st\r\n")
-                    append("USER-AGENT: AVRPioRemote/1.0 UPnP/1.1 AVControl/1.0\r\n\r\n")
+                    append("USER-AGENT: Android UPnP/1.1 AVControl/1.0\r\n\r\n")
                 }
                 val data = msg.toByteArray(Charsets.US_ASCII)
                 val packet = DatagramPacket(data, data.size, group, SSDP_PORT)
@@ -105,16 +105,13 @@ object DeviceDiscovery {
                     socket.receive(receivePacket)
                     val text = String(receivePacket.data, 0, receivePacket.length, Charsets.UTF_8)
 
-                    // Point 3: ProcessPendingDatagrams()
                     if (!isMatchingSsdpResponse(text)) continue
 
                     val location = extractLocation(text) ?: continue
                     if (!processedLocations.add(location)) continue
 
-                    // Point 3: NewDevice(...) - HTTP GET to LOCATION URL and XML parsing
                     val candidate = fetchDeviceInfo(location, receivePacket.address.hostAddress ?: "")
                     if (candidate != null && !verifiedResults.containsKey(candidate.ip)) {
-                        // Point 4: TCP Connection & Verification / Fallback Ports
                         val verifiedPort = verifyPioneerReceiverTcp(
                             ip = candidate.ip,
                             extractedPort = candidate.port,
@@ -150,10 +147,7 @@ object DeviceDiscovery {
         verifiedResults.values.toList()
     }
 
-    /**
-     * Point 3: ProcessPendingDatagrams()
-     * Checks if datagram contains 200 OK and rootdevice/MediaRenderer target.
-     */
+    /** True for a `200 OK` SSDP answer that points at a device description. */
     internal fun isMatchingSsdpResponse(response: String): Boolean {
         val has200 = response.contains("200 OK", ignoreCase = true) ||
                 response.contains("HTTP/1.1 200", ignoreCase = true)
@@ -176,10 +170,7 @@ object DeviceDiscovery {
         return null
     }
 
-    /**
-     * Point 3: NewDevice(...)
-     * Fetches XML from location URL and parses device metadata.
-     */
+    /** Downloads the UPnP description and keeps it only if it looks like a Pioneer/Onkyo receiver. */
     private fun fetchDeviceInfo(locationUrl: String, fallbackIp: String): DiscoveredReceiver? {
         return try {
             val url = URL(locationUrl)
@@ -277,14 +268,7 @@ object DeviceDiscovery {
         }
     }
 
-    /**
-     * Point 4: TCP Connection & Verification / Fallback Ports
-     * - Initiates TCP connection to extractedPort.
-     * - Sends ping command (?P\r).
-     * - If connection fails or errors, alternates between port 23 and preferredPort (e.g. 8102).
-     * - Verifies valid Pioneer response.
-     * - Returns the confirmed port, or null if all attempts fail.
-     */
+    /** Tries the advertised port, then 8102/23, and returns the first one that answers like a Pioneer. */
     internal fun verifyPioneerReceiverTcp(
         ip: String,
         extractedPort: Int,

@@ -1,0 +1,189 @@
+<resources>
+    <!-- Onglets et navigation -->
+    <string name="tab_remote">Télécommande</string>
+    <string name="tab_sound">Son</string>
+    <string name="tab_settings">Réglages</string>
+    <string name="back">Retour</string>
+    <string name="switch_receiver">Changer d\'ampli</string>
+
+    <!-- État de la liaison -->
+    <string name="status_on">Allumé</string>
+    <string name="status_standby">En veille</string>
+    <string name="status_connected">Connecté</string>
+    <string name="status_connecting">Connexion…</string>
+    <string name="status_reconnecting">Reconnexion dans %1$d s</string>
+    <string name="status_unreachable">Ampli injoignable</string>
+    <string name="status_disconnected">Non connecté</string>
+
+    <string name="conn_connecting_title">Connexion à l\'ampli</string>
+    <string name="conn_connecting_body">Recherche de %1$s sur votre réseau Wi-Fi.</string>
+    <string name="conn_lost_title">Connexion perdue</string>
+    <string name="conn_retrying_body">Nouvel essai dans %1$d s. L\'ampli est peut-être débranché ou sur un autre réseau.</string>
+    <string name="conn_failed_title">Impossible de joindre l\'ampli</string>
+    <string name="conn_failed_body">Rien n\'a répondu à %1$s. Vérifiez que l\'ampli est branché et sur le même Wi-Fi que ce téléphone.</string>
+    <string name="conn_idle_title">Non connecté</string>
+    <string name="conn_idle_body">L\'app se déconnecte en arrière-plan pour libérer l\'ampli. Elle se reconnecte à votre retour.</string>
+    <string name="retry_now">Réessayer</string>
+    <string name="command_rejected">L\'ampli ne peut pas faire ça pour l\'instant (%1$s)</string>
+
+    <!-- Télécommande -->
+    <string name="zone_main">Pièce principale</string>
+    <string name="zone_2">Zone 2</string>
+    <string name="vfd_standby">VEILLE</string>
+    <string name="hint_turn_on">Appuyez sur le bouton pour l\'allumer</string>
+    <string name="power">Marche/arrêt</string>
+    <string name="power_zone2">Marche/arrêt de la zone 2</string>
+    <string name="volume">Volume</string>
+    <string name="volume_up">Monter le volume</string>
+    <string name="volume_down">Baisser le volume</string>
+    <string name="mute">Couper le son</string>
+    <string name="unmute">Remettre le son</string>
+    <string name="muted">Son coupé</string>
+    <string name="section_source">Source</string>
+    <string name="edit_sources">Renommer et masquer les sources</string>
+    <string name="edit_sources_hint">Donnez à chaque entrée le nom de l\'appareil qui y est branché.</string>
+    <string name="receiver_menu">Menu de l\'ampli</string>
+    <string name="receiver_menu_hint">Pilote le menu affiché sur la télé reliée à l\'ampli.</string>
+    <string name="refresh">Actualiser</string>
+    <string name="menu_up">Haut</string>
+    <string name="menu_down">Bas</string>
+    <string name="menu_left">Gauche</string>
+    <string name="menu_right">Droite</string>
+    <string name="menu_ok">Valider</string>
+    <string name="menu_back">Retour</string>
+    <string name="menu_home">Menu principal</string>
+
+    <!-- Tuner -->
+    <string name="section_tuner">Radio</string>
+    <string name="band_fm">FM</string>
+    <string name="band_am">AM</string>
+    <string name="tuning">Fréquence</string>
+    <string name="tune_up">Fréquence suivante</string>
+    <string name="tune_down">Fréquence précédente</string>
+    <string name="preset">Station</string>
+    <string name="preset_next">Station suivante</string>
+    <string name="preset_previous">Station précédente</string>
+    <string name="preset_bank">Banque de stations</string>
+
+    <!-- Lecture -->
+    <string name="nothing_playing">Aucune lecture</string>
+    <string name="bluetooth_hint">Commandes de lecture de l\'appareil appairé à l\'adaptateur Bluetooth.</string>
+    <string name="play">Lecture</string>
+    <string name="pause">Pause</string>
+    <string name="stop">Stop</string>
+    <string name="previous">Précédent</string>
+    <string name="next">Suivant</string>
+
+    <!-- Son -->
+    <string name="sound_applies_main">Ces réglages s\'appliquent à la pièce principale.</string>
+    <string name="sound_turn_on">Allumez l\'ampli pour régler le son.</string>
+    <string name="section_listening_mode">Mode d\'écoute</string>
+    <string name="advanced_surround">Surround avancé</string>
+    <string name="section_tone">Graves et aigus</string>
+    <string name="tone_control">Réglage de tonalité</string>
+    <string name="tone_on_hint">Vos réglages de graves et d\'aigus sont appliqués.</string>
+    <string name="tone_bypass_hint">Désactivé : le signal n\'est pas modifié.</string>
+    <string name="bass">Graves</string>
+    <string name="treble">Aigus</string>
+    <string name="tone_reset">Remettre à plat</string>
+    <string name="section_calibration">Traitements Pioneer</string>
+    <string name="mcacc_memory">Mémoire de calibrage MCACC</string>
+    <string name="phase_control">Phase Control</string>
+    <string name="dialog_enhancement">Amélioration des dialogues</string>
+    <string name="off">Arrêt</string>
+    <string name="on">Marche</string>
+    <string name="full_band">Pleine bande</string>
+    <string name="flat">Neutre</string>
+    <string name="sound_retriever">Sound Retriever</string>
+    <string name="sound_retriever_hint">Restaure les détails perdus dans la musique compressée.</string>
+    <string name="mcacc_eq">Correction de la pièce (EQ MCACC)</string>
+    <string name="mcacc_eq_hint">Utilise l\'égaliseur mesuré pendant le calibrage.</string>
+    <string name="loudness_management">Gestion du volume sonore</string>
+    <string name="loudness_management_hint">S\'applique aux bandes-son Dolby TrueHD.</string>
+    <string name="sound_footnote">Certaines options dépendent de la source et du signal reçu. L\'ampli ignore celles qui ne s\'appliquent pas.</string>
+
+    <!-- Amplis -->
+    <string name="receivers_title">Amplis</string>
+    <string name="active_receiver">Utilisé</string>
+    <string name="edit">Modifier</string>
+    <string name="add_manually">Saisir une adresse</string>
+    <string name="search_network">Chercher sur le réseau</string>
+    <string name="searching">Recherche…</string>
+    <string name="searching_hint">Interrogation des appareils de votre réseau Wi-Fi…</string>
+    <string name="search_nothing">Aucun ampli n\'a répondu. Vérifiez qu\'il est branché et sur le même Wi-Fi, ou saisissez son adresse.</string>
+    <string name="connect">Connecter</string>
+    <string name="add">Ajouter</string>
+    <string name="add_receiver">Ajouter un ampli</string>
+    <string name="edit_receiver">Modifier l\'ampli</string>
+    <string name="field_name">Nom</string>
+    <string name="field_address">Adresse IP</string>
+    <string name="field_port">Port de contrôle</string>
+    <string name="field_mac">Adresse MAC (facultatif)</string>
+    <string name="field_mac_hint">Permet à l\'app de sortir l\'ampli de veille.</string>
+    <string name="field_mac_invalid">Six paires attendues, par exemple 00:E0:36:AA:BB:CC.</string>
+    <string name="test_connection">Tester la connexion</string>
+    <string name="testing">Test en cours…</string>
+    <string name="test_ok">Joignable. %1$s</string>
+    <string name="test_failed">Injoignable : %1$s</string>
+    <string name="delete_receiver">Supprimer cet ampli</string>
+    <string name="delete_receiver_title">Supprimer %1$s ?</string>
+    <string name="delete_receiver_body">Son adresse et ses réglages seront oubliés. L\'ampli lui-même n\'est pas modifié.</string>
+    <string name="delete">Supprimer</string>
+    <string name="save">Enregistrer</string>
+    <string name="cancel">Annuler</string>
+
+    <!-- Réglages -->
+    <string name="settings_receivers">Amplis</string>
+    <string name="settings_volume">Volume</string>
+    <string name="volume_limit">Volume maximal</string>
+    <string name="volume_limit_hint">L\'app ne dépasse jamais ce niveau.</string>
+    <string name="volume_keys">Boutons de volume du téléphone</string>
+    <string name="volume_keys_hint">Ils règlent le volume de l\'ampli quand l\'app est ouverte.</string>
+    <string name="settings_power">Alimentation</string>
+    <string name="wake_up">Réveiller</string>
+    <string name="wake_up_hint">Envoie un signal Wake-on-LAN à %1$s.</string>
+    <string name="wake_sent">Signal de réveil envoyé.</string>
+    <string name="wake_failed">Envoi impossible. Vérifiez l\'adresse MAC.</string>
+    <string name="settings_connection">Connexion</string>
+    <string name="auto_reconnect">Reconnexion automatique</string>
+    <string name="auto_reconnect_hint">Réessaie à intervalles croissants quand la liaison tombe.</string>
+    <string name="settings_interface">Interface</string>
+    <string name="simple_mode">Mode simple</string>
+    <string name="simple_mode_hint">Uniquement marche/arrêt, télé ou téléphone, et volume. Pratique pour les invités.</string>
+    <string name="phone_source">Entrée utilisée pour le téléphone</string>
+    <string name="settings_advanced">Avancé</string>
+    <string name="console">Console de commandes</string>
+    <string name="console_hint">Voir les échanges bruts avec l\'ampli et envoyer des commandes.</string>
+    <string name="console_legend">Corail : envoyé. Turquoise : reçu.</string>
+    <string name="console_clear">Effacer</string>
+    <string name="console_placeholder">Commande, ex. ?V</string>
+    <string name="console_send">Envoyer</string>
+    <string name="about_version">Version %1$s</string>
+
+    <!-- Noms de sources par défaut -->
+    <string name="source_tuner">Tuner</string>
+    <string name="source_net_radio">Radio Internet</string>
+    <string name="source_media_server">Serveur média</string>
+    <string name="source_favorites">Favoris</string>
+    <string name="source_adapter">Bluetooth</string>
+
+    <!-- Éditeur de sources -->
+    <string name="hide_source">Masquer cette source</string>
+    <string name="show_source">Afficher cette source</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="reset_sources_title">Réinitialiser toutes les sources ?</string>
+    <string name="reset_sources_body">Les noms personnalisés sont effacés et toutes les sources redeviennent visibles.</string>
+
+    <!-- Mode simple -->
+    <string name="simple_on">L\'ampli est allumé</string>
+    <string name="simple_off">L\'ampli est éteint</string>
+    <string name="simple_on_hint">Appuyez sur le bouton pour l\'éteindre.</string>
+    <string name="simple_off_hint">Appuyez sur le bouton pour l\'allumer.</string>
+    <string name="simple_choose">Que voulez-vous écouter ?</string>
+    <string name="simple_tv">Télé</string>
+    <string name="simple_phone">Téléphone</string>
+
+    <!-- Accueil -->
+    <string name="welcome_body">Trouvons votre ampli. Gardez ce téléphone sur le même réseau Wi-Fi que l\'ampli.</string>
+    <string name="welcome_tip">Rien trouvé ? Sur l\'ampli, activez la veille réseau dans le menu de configuration réseau pour qu\'il reste pilotable en Wi-Fi, même en veille.</string>
+</resources>
