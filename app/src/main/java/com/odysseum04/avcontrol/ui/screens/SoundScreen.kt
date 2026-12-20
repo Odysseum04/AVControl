@@ -86,7 +86,7 @@ fun SoundScreen(vm: AvrViewModel, s: AvrState) {
             Text(stringResource(R.string.phase_control), style = MaterialTheme.typography.labelMedium, color = Hifi.Muted)
             Spacer(Modifier.height(8.dp))
             Segmented(
-                options = listOf(stringResource(R.string.off), stringResource(R.string.on), stringResource(R.string.full_band)),
+                options = listOf(stringResource(R.string.off), stringResource(R.string.on)),
                 selected = Catalog.phaseControlCodes.indexOf(s.phaseControl ?: "0").coerceAtLeast(0),
                 enabled = enabled,
             ) { c.setPhaseControl(Catalog.phaseControlCodes[it]) }

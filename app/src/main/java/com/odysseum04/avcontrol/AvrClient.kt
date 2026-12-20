@@ -103,6 +103,9 @@ class AvrClient(private val scope: CoroutineScope) {
     @Volatile private var socket: Socket? = null
     @Volatile private var outbox = Channel<String>(CHANNEL_CAPACITY)
     @Volatile private var lastSent: String? = null
+
+    /** Tuner preset names by key ("A1" … "G9"), filled by the 63 `TQ` lines that answer `?TQ`. */
+    private val tunerNames = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val sessionJobs = CopyOnWriteArrayList<Job>()
     private val logIds = AtomicLong()
 
@@ -142,6 +145,7 @@ class AvrClient(private val scope: CoroutineScope) {
         connectionJob?.cancel()
         connectionJob = null
         closeSession()
+        tunerNames.clear()
         _state.value = AvrState()
     }
 
@@ -186,6 +190,7 @@ class AvrClient(private val scope: CoroutineScope) {
             outbox = box
             backoffSec = 2
             attempt = 0
+            tunerNames.clear()
             _state.update { it.copy(link = Link.Connected(target, s.port)) }
 
             sessionJobs += launch { writeLoop(s, box) }
@@ -249,6 +254,13 @@ class AvrClient(private val scope: CoroutineScope) {
             out.flush()
             delay(WAKE_DELAY)
             for (cmd in box) {
+                if (needsWake(cmd)) {
+                    // Pioneer "Notice 1": in standby the main CPU sleeps and only uses the first CR to wake up,
+                    // so the command itself would be lost. Send CR, wait at least 100 ms, then the command.
+                    out.write('\r'.code)
+                    out.flush()
+                    delay(WAKE_DELAY)
+                }
                 out.write((cmd + "\r").toByteArray(Charsets.US_ASCII))
                 out.flush()
                 lastSent = cmd
@@ -258,6 +270,11 @@ class AvrClient(private val scope: CoroutineScope) {
         } catch (e: Exception) {
             onLost(s, e.message) // no-op if this session was already closed on purpose
         }
+    }
+
+    private fun needsWake(cmd: String): Boolean {
+        val st = _state.value
+        return cmd == "PO" || cmd == "APO" || (st.power != true && st.zone2Power != true)
     }
 
     private fun readLoop(s: Socket) {
@@ -337,13 +354,23 @@ class AvrClient(private val scope: CoroutineScope) {
                 _state.update { it.copy(tunerBand = band, tunerFreqText = freq) }
             }
             line.startsWith("PR") -> Catalog.parseTunerPreset(line)?.let { (cls, num) ->
-                _state.update { it.copy(tunerPresetClass = cls, tunerPresetNumber = num, tunerStationName = null) }
+                val name = tunerNames[Catalog.tunerPresetKey(cls, num)]
+                _state.update {
+                    it.copy(tunerPresetClass = cls, tunerPresetNumber = num, tunerStationName = name?.ifBlank { null })
+                }
                 send("?FR")
-                send("?TQ")
             }
-            line.startsWith("TQ") -> {
-                val name = Catalog.parseTunerStationName(line)
-                _state.update { it.copy(tunerStationName = name.ifBlank { null }) }
+            line.startsWith("TQ") -> Catalog.parseTunerPresetName(line)?.let { (key, name) ->
+                tunerNames[key] = name
+                _state.update {
+                    val cls = it.tunerPresetClass
+                    val num = it.tunerPresetNumber
+                    if (cls != null && num != null && Catalog.tunerPresetKey(cls, num) == key) {
+                        it.copy(tunerStationName = name.ifBlank { null })
+                    } else {
+                        it
+                    }
+                }
             }
 
             // Network / USB on-screen display
@@ -421,7 +448,12 @@ class AvrClient(private val scope: CoroutineScope) {
 
     fun refreshZone2() = listOf("?AP", "?ZV", "?Z2M", "?ZS").forEach(::send)
     fun refreshTone() = listOf("?TO", "?BA", "?TR").forEach(::send)
-    fun refreshTuner() = listOf("?PR", "?FR", "?TQ").forEach(::send)
+    fun refreshTuner() {
+        send("?PR")
+        send("?FR")
+        // ?TQ answers with all 63 preset names; later renames arrive on their own as TQ lines.
+        if (tunerNames.isEmpty()) send("?TQ")
+    }
     fun refreshMediaInfo() = Catalog.transportFor(_state.value.input)?.displayQuery?.takeIf { it.isNotEmpty() }?.let(::send)
     fun refreshDsp() = listOf("?IS", "?ATA", "?MC", "?ATH", "?ATC", "?ATW").forEach(::send)
 

@@ -81,6 +81,17 @@ class AvrClientTest {
     }
 
     @Test
+    fun tunerNameFollowsCurrentPresetAmongAllNames() {
+        // ?TQ returns every preset name; only the one of the current preset must be shown.
+        feed("PRB03", "TQA1\"NRJ     \"", "TQB3\"FIP     \"", "TQG9\"JAZZ FM \"")
+        assertEquals("FIP", client.state.value.tunerStationName)
+        feed("PRA01")
+        assertEquals("NRJ", client.state.value.tunerStationName)
+        feed("PRC02") // no name stored for C2
+        assertNull(client.state.value.tunerStationName)
+    }
+
+    @Test
     fun networkMetadataAndSourceChangeClearsIt() {
         feed("FN26", "GEH01020\"So What\"", "GEH02021\"Miles Davis\"", "GEH03022\"Kind of Blue\"", "GEH04026\"MP3\"")
         var s = client.state.value
