@@ -53,6 +53,18 @@ class SettingsStore(context: Context) {
         get() = prefs.getStringSet("hidden_inputs", emptySet())?.toSet() ?: emptySet()
         set(v) = prefs.edit { putStringSet("hidden_inputs", v) }
 
+    /** Saved moments; the defaults until the user changes the list. */
+    fun loadMoments(): List<Moment> {
+        val json = prefs.getString("moments", null) ?: return Moments.defaults
+        return try {
+            Moments.fromJson(json)
+        } catch (_: Exception) {
+            Moments.defaults
+        }
+    }
+
+    fun saveMoments(list: List<Moment>) = prefs.edit { putString("moments", Moments.toJson(list)) }
+
     fun customInputNames(): Map<String, String> =
         Catalog.sources.mapNotNull { src ->
             prefs.getString("input_name_${src.id}", null)?.takeIf { it.isNotBlank() }?.let { src.id to it }

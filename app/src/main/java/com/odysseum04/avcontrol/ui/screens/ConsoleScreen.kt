@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -80,12 +81,12 @@ fun ConsoleScreen(vm: AvrViewModel, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, onClick = onBack)
+            RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, container = Color.Transparent, content = c.text, onClick = onBack)
             Spacer(Modifier.weight(1f))
             RoundButton(Icons.Rounded.DeleteSweep, stringResource(R.string.console_clear), enabled = log.isNotEmpty(), size = 48.dp) { vm.client.clearLog() }
         }
         Column {
-            Text(stringResource(R.string.console), style = AvType.page, color = c.text)
+            Text(stringResource(R.string.console), style = AvType.page, color = c.deep)
             Text(stringResource(R.string.console_legend), style = MaterialTheme.typography.bodyMedium, color = c.muted, modifier = Modifier.padding(top = 2.dp))
         }
 
