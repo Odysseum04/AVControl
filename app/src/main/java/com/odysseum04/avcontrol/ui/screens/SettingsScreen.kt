@@ -2,19 +2,24 @@ package com.odysseum04.avcontrol.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.Contrast
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.SettingsInputHdmi
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.MaterialTheme
@@ -27,34 +32,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.Catalog
 import com.odysseum04.avcontrol.R
 import com.odysseum04.avcontrol.ReceiverProfile
+import com.odysseum04.avcontrol.ui.components.BackButton
 import com.odysseum04.avcontrol.ui.components.Group
 import com.odysseum04.avcontrol.ui.components.GroupBlock
+import com.odysseum04.avcontrol.ui.components.GroupLabel
 import com.odysseum04.avcontrol.ui.components.LevelBar
 import com.odysseum04.avcontrol.ui.components.NavRow
 import com.odysseum04.avcontrol.ui.components.PageTitle
-import com.odysseum04.avcontrol.ui.components.RoundButton
-import com.odysseum04.avcontrol.ui.components.SectionTitle
+import com.odysseum04.avcontrol.ui.components.RowIcon
 import com.odysseum04.avcontrol.ui.components.Segmented
 import com.odysseum04.avcontrol.ui.components.SwitchRow
-import com.odysseum04.avcontrol.ui.localDecimal
 import com.odysseum04.avcontrol.ui.theme.Av
-import com.odysseum04.avcontrol.ui.theme.AvType
+import com.odysseum04.avcontrol.ui.volumeLabel
 import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     vm: AvrViewModel,
+    onBack: () -> Unit,
     onOpenSources: () -> Unit,
+    onOpenMoments: () -> Unit,
     onOpenConsole: () -> Unit,
-    onClose: (() -> Unit)?,
 ) {
-    val c = Av.colors
     var editing by remember { mutableStateOf<ReceiverProfile?>(null) }
     var adding by remember { mutableStateOf(false) }
     var wolSent by remember { mutableStateOf<Boolean?>(null) }
@@ -64,20 +70,15 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
             .padding(bottom = 28.dp),
     ) {
-        if (onClose != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), enabled = true, size = 48.dp, onClick = onClose)
-            }
-        }
-        PageTitle(
-            stringResource(R.string.tab_settings),
-            subtitle = vm.activeProfile?.let { stringResource(R.string.active_receiver_line, it.name.ifBlank { it.host }) },
-        )
+        BackButton(onBack)
+        PageTitle(stringResource(R.string.tab_settings), Modifier.padding(horizontal = 4.dp))
 
-        SectionTitle(stringResource(R.string.settings_receivers))
+        GroupLabel(stringResource(R.string.settings_receivers))
         ReceiversGroup(
             vm = vm,
             onPicked = {},
@@ -85,20 +86,71 @@ fun SettingsScreen(
             onAdd = { adding = true },
         )
 
+        GroupLabel(stringResource(R.string.settings_interface))
+        Group {
+            Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RowIcon(Icons.Rounded.DarkMode)
+                    Spacer(Modifier.width(14.dp))
+                    Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleMedium, color = Av.colors.text)
+                }
+                Segmented(
+                    options = listOf(
+                        stringResource(R.string.theme_auto),
+                        stringResource(R.string.theme_light),
+                        stringResource(R.string.theme_dark),
+                    ),
+                    selected = vm.themeMode,
+                    modifier = Modifier.padding(top = 12.dp),
+                ) { vm.updateThemeMode(it) }
+            }
+            SwitchRow(
+                stringResource(R.string.simple_mode),
+                checked = vm.simpleMode,
+                subtitle = stringResource(R.string.simple_mode_hint),
+                icon = Icons.Rounded.Home,
+            ) { vm.updateSimpleMode(it) }
+            if (vm.simpleMode) {
+                GroupBlock(stringResource(R.string.phone_source)) {
+                    val options = listOf("33", "17")
+                    Segmented(
+                        options = options.map(vm::sourceName),
+                        selected = options.indexOf(vm.phoneSource).coerceAtLeast(0),
+                    ) { vm.updatePhoneSource(options[it]) }
+                }
+            }
+        }
+
         vm.activeProfile?.let { p ->
-            SectionTitle(stringResource(R.string.settings_volume))
+            GroupLabel(stringResource(R.string.settings_volume))
             Group {
                 VolumeLimit(p.maxVolume) { vm.setMaxVolume(it) }
                 SwitchRow(
                     stringResource(R.string.volume_keys),
                     checked = vm.useVolumeKeys,
                     subtitle = stringResource(R.string.volume_keys_hint),
-                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    icon = Icons.Rounded.SwapVert,
                 ) { vm.updateUseVolumeKeys(it) }
             }
         }
 
-        SectionTitle(stringResource(R.string.settings_connection))
+        GroupLabel(stringResource(R.string.section_customise))
+        Group {
+            NavRow(
+                stringResource(R.string.section_sources),
+                subtitle = stringResource(R.string.edit_sources_row_hint),
+                icon = Icons.Rounded.SettingsInputHdmi,
+                onClick = onOpenSources,
+            )
+            NavRow(
+                stringResource(R.string.moments_title),
+                subtitle = pluralStringResource(R.plurals.moments_count, vm.moments.size, vm.moments.size),
+                icon = Icons.Rounded.AutoAwesome,
+                onClick = onOpenMoments,
+            )
+        }
+
+        GroupLabel(stringResource(R.string.settings_connection))
         Group {
             SwitchRow(
                 stringResource(R.string.auto_reconnect),
@@ -120,52 +172,7 @@ fun SettingsScreen(
             }
         }
 
-        SectionTitle(stringResource(R.string.settings_interface))
-        Group {
-            GroupBlock(stringResource(R.string.theme), subtitle = stringResource(R.string.theme_hint)) {
-                Segmented(
-                    options = listOf(
-                        stringResource(R.string.theme_auto),
-                        stringResource(R.string.theme_light),
-                        stringResource(R.string.theme_dark),
-                    ),
-                    selected = vm.themeMode,
-                    height = 44.dp,
-                    container = c.raised,
-                    selectedContainer = c.hue,
-                    selectedContent = c.onHue,
-                    textStyle = MaterialTheme.typography.labelLarge,
-                ) { vm.updateThemeMode(it) }
-            }
-            NavRow(
-                stringResource(R.string.section_sources),
-                subtitle = stringResource(R.string.edit_sources_row_hint),
-                icon = Icons.Rounded.Edit,
-                onClick = onOpenSources,
-            )
-            SwitchRow(
-                stringResource(R.string.simple_mode),
-                checked = vm.simpleMode,
-                subtitle = stringResource(R.string.simple_mode_hint),
-                icon = Icons.Rounded.Home,
-            ) { vm.updateSimpleMode(it) }
-            if (vm.simpleMode) {
-                GroupBlock(stringResource(R.string.phone_source)) {
-                    val options = listOf("33", "17")
-                    Segmented(
-                        options = options.map(vm::sourceName),
-                        selected = options.indexOf(vm.phoneSource).coerceAtLeast(0),
-                        height = 44.dp,
-                        container = c.raised,
-                        selectedContainer = c.hue,
-                        selectedContent = c.onHue,
-                        textStyle = MaterialTheme.typography.labelLarge,
-                    ) { vm.updatePhoneSource(options[it]) }
-                }
-            }
-        }
-
-        SectionTitle(stringResource(R.string.settings_advanced))
+        GroupLabel(stringResource(R.string.settings_advanced))
         Group {
             NavRow(
                 stringResource(R.string.console),
@@ -194,33 +201,36 @@ private fun VolumeLimit(current: Int, onSet: (Int) -> Unit) {
     val c = Av.colors
     var drag by remember { mutableStateOf<Float?>(null) }
     val raw = (drag ?: current.toFloat()).roundToInt()
-    val readout = localDecimal(Catalog.formatDb(Catalog.volumeToDb(raw))) + " dB"
-    GroupBlock(
-        stringResource(R.string.volume_limit),
-        trailing = {
-            Text(readout, style = AvType.number, color = if (raw > Catalog.MAIN_VOLUME_ZERO_DB) c.danger else c.hue)
-        },
-    ) {
+    val readout = volumeLabel(true, raw)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RowIcon(Icons.AutoMirrored.Rounded.VolumeUp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.volume_limit), style = MaterialTheme.typography.titleMedium, color = c.text)
+                Text(
+                    stringResource(R.string.volume_limit_line, readout),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (raw > Catalog.MAIN_VOLUME_ZERO_DB) c.danger else c.muted,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+        }
         LevelBar(
             value = raw.toFloat(),
             range = 101f..Catalog.MAIN_VOLUME_MAX.toFloat(),
             enabled = true,
             relative = false,
-            height = 40.dp,
-            container = c.raised,
+            height = 36.dp,
+            corner = 14.dp,
             accessibilityLabel = stringResource(R.string.volume_limit),
             readout = readout,
+            modifier = Modifier.padding(top = 14.dp),
             onValueChange = { drag = it },
             onValueChangeFinished = {
                 drag?.let { onSet(it.roundToInt()) }
                 drag = null
             },
-        )
-        Text(
-            stringResource(R.string.volume_limit_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = c.muted,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
     }
 }

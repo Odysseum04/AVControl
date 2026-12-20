@@ -9,7 +9,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 enum class Zone { MAIN, ZONE2 }
@@ -41,6 +44,13 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
         private set
     var hiddenInputs: Set<String> by mutableStateOf(store.hiddenInputs)
         private set
+    var moments: List<Moment> by mutableStateOf(store.loadMoments())
+        private set
+
+    /** The moment started last from this phone, so that it stays "in progress" while its input plays. */
+    var lastStartedMomentId: String? by mutableStateOf(null)
+        private set
+    private var momentJob: Job? = null
 
     // ------------------------------------------------------------------ session state
 
@@ -228,6 +238,66 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
         hiddenInputs = emptySet()
     }
 
+    // ------------------------------------------------------------------ moments
+
+    fun currentMoment(s: AvrState): Moment? =
+        if (!s.mainReady) null else Moments.current(moments, lastStartedMomentId, s.input, s.listeningMode)
+
+    /**
+     * Sets the receiver up for [m]: switches it on if needed, then input, listening mode, volume and
+     * Zone 2. Commands are spaced out so that the receiver takes each one.
+     */
+    fun startMoment(m: Moment) {
+        lastStartedMomentId = m.id
+        momentJob?.cancel()
+        momentJob = viewModelScope.launch {
+            val c = client
+            if (c.state.value.power != true) {
+                c.powerOn()
+                withTimeoutOrNull(POWER_ON_WAIT) { c.state.first { it.power == true } } ?: return@launch
+                delay(AFTER_POWER_ON)
+            }
+            c.selectInput(m.input)
+            delay(STEP)
+            m.listeningMode?.let {
+                c.setListeningMode(it)
+                delay(STEP)
+            }
+            m.volume?.let { c.setVolume(it.coerceAtMost(activeProfile?.maxVolume ?: Catalog.MAIN_VOLUME_ZERO_DB)) }
+            if (m.zone2) {
+                if (c.state.value.zone2Power != true) {
+                    delay(STEP)
+                    c.zone2PowerOn()
+                    delay(AFTER_POWER_ON)
+                }
+                m.zone2Input?.let {
+                    delay(STEP)
+                    c.selectZone2Input(it)
+                }
+            }
+        }
+    }
+
+    fun saveMoment(m: Moment) {
+        moments = if (moments.any { it.id == m.id }) moments.map { if (it.id == m.id) m else it } else moments + m
+        store.saveMoments(moments)
+    }
+
+    fun deleteMoment(id: String) {
+        moments = moments.filterNot { it.id == id }
+        store.saveMoments(moments)
+        if (lastStartedMomentId == id) lastStartedMomentId = null
+    }
+
+    /** Moves a moment one place up (-1) or down (+1) in the list. */
+    fun moveMoment(id: String, by: Int) {
+        val i = moments.indexOfFirst { it.id == id }
+        val j = i + by
+        if (i < 0 || j !in moments.indices) return
+        moments = moments.toMutableList().apply { add(j, removeAt(i)) }
+        store.saveMoments(moments)
+    }
+
     // ------------------------------------------------------------------ zone-aware controls
 
     fun togglePower(zone: Zone) {
@@ -257,7 +327,8 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun selectSource(zone: Zone, id: String) = when (zone) {
-        Zone.MAIN -> client.selectInput(id)
+        // Picking a source by hand ends the moment started from here.
+        Zone.MAIN -> { lastStartedMomentId = null; client.selectInput(id) }
         Zone.ZONE2 -> client.selectZone2Input(id)
     }
 
@@ -279,5 +350,8 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     private companion object {
         val BACKGROUND_GRACE = 20.seconds
         val WAKE_TO_CONNECT = 8.seconds
+        val POWER_ON_WAIT = 15.seconds
+        val AFTER_POWER_ON = 1500.milliseconds
+        val STEP = 350.milliseconds
     }
 }
