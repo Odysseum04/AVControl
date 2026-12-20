@@ -196,7 +196,7 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     /** Factory name, translated where the receiver's English label would read oddly. */
     fun defaultSourceName(id: String): String = when (id) {
         "02" -> app.getString(R.string.source_tuner)
-        "26" -> app.getString(R.string.source_net_radio)
+        "38" -> app.getString(R.string.source_net_radio)
         "44" -> app.getString(R.string.source_media_server)
         "45" -> app.getString(R.string.source_favorites)
         "33" -> app.getString(R.string.source_adapter)

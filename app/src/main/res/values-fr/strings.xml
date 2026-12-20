@@ -92,7 +92,6 @@
     <string name="dialog_enhancement">Amélioration des dialogues</string>
     <string name="off">Arrêt</string>
     <string name="on">Marche</string>
-    <string name="full_band">Pleine bande</string>
     <string name="flat">Neutre</string>
     <string name="sound_retriever">Sound Retriever</string>
     <string name="sound_retriever_hint">Restaure les détails perdus dans la musique compressée.</string>

@@ -134,8 +134,8 @@ class CatalogTest {
         assertEquals("B", preset2?.first)
         assertEquals("05", preset2?.second)
 
-        val station = Catalog.parseTunerStationName("TQA01\"BBC Radio 1\"")
-        assertEquals("BBC Radio 1", station)
+        assertEquals("B5", Catalog.tunerPresetKey("B", "05"))
+        assertEquals("A1", Catalog.tunerPresetKey("a", "1"))
     }
 
     @Test
@@ -162,9 +162,41 @@ class CatalogTest {
     }
 
     @Test
-    fun testStationNameWithSingleDigitPreset() {
-        assertEquals("FIP", Catalog.parseTunerStationName("TQA1\"FIP\""))
-        assertEquals("FIP", Catalog.parseTunerStationName("TQA1FIP"))
+    fun testTunerPresetNames() {
+        // ?TQ answers with one 8-character padded name per preset (spec example: TQG9"JAZZ FM ").
+        assertEquals("G9" to "JAZZ FM", Catalog.parseTunerPresetName("TQG9\"JAZZ FM \""))
+        assertEquals("A1" to "FIP", Catalog.parseTunerPresetName("TQA1\"FIP     \""))
+        assertEquals("C4" to "", Catalog.parseTunerPresetName("TQC4\"        \""))
+        assertEquals(null, Catalog.parseTunerPresetName("TQ\"FIP\""))
+    }
+
+    @Test
+    fun testListeningModesMatchVsx922Spec() {
+        val advanced = Catalog.advancedModes.toMap()
+        assertEquals("Drama", advanced["0103"])
+        assertEquals("Sci-Fi", advanced["0102"])
+        assertEquals("Ent. show", advanced["0104"])
+        assertEquals("Mono film", advanced["0105"])
+        assertEquals("Sports", advanced["0117"])
+        assertEquals("Classical", advanced["0107"])
+        assertEquals("Rock/Pop", advanced["0110"])
+        assertEquals("Unplugged", advanced["0109"])
+        assertFalse("0111" in advanced) // Neo:X, not on the VSX-922
+        val standard = Catalog.standardModes.toMap()
+        assertEquals("Stereo", standard["0009"]) // direct set; 0001 only cycles
+        assertEquals("Stereo", Catalog.modeName("0001"))
+        assertEquals("PLII Movie", Catalog.modeName("0013"))
+    }
+
+    @Test
+    fun testVsx922InputsAndZone2() {
+        val ids = Catalog.sources.map { it.id }
+        assertTrue(ids.containsAll(listOf("21", "22", "23", "38")))
+        assertFalse("26" in ids)
+        assertEquals(listOf("04", "05", "06", "15", "01", "02", "33"), Catalog.zone2SourceIds)
+        assertEquals(listOf("0", "1"), Catalog.phaseControlCodes)
+        assertTrue(Catalog.isPlaybackScreen(6))
+        assertFalse(Catalog.isPlaybackScreen(99))
     }
 
     @Test
@@ -194,7 +226,7 @@ class CatalogTest {
 
     @Test
     fun testDspOptions() {
-        assertEquals(listOf("0", "1", "2"), Catalog.phaseControlCodes)
+        assertEquals(listOf("0", "1"), Catalog.phaseControlCodes)
         assertEquals(6, Catalog.mcaccMemories.size)
         assertEquals(6, Catalog.dialogEnhancementCodes.size)
     }
