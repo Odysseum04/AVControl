@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.odysseum04.avcontrol"
-        minSdk = 36
+        minSdk = 26
         targetSdk = 37
         versionCode = 2
         versionName = "2.0"
