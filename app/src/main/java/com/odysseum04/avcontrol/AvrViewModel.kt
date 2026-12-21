@@ -8,14 +8,18 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 enum class Zone { MAIN, ZONE2 }
+
+/** A moment that did not start, or only in part. */
+data class MomentProblem(val moment: Moment, val outcome: MomentOutcome)
 
 class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     private val store = SettingsStore(app)
@@ -50,11 +54,24 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     /** The moment started last from this phone, so that it stays "in progress" while its input plays. */
     var lastStartedMomentId: String? by mutableStateOf(null)
         private set
+
+    /** The moment being set up right now, so that its tile can say so. */
+    var startingMomentId: String? by mutableStateOf(null)
+        private set
     private var momentJob: Job? = null
+    private var momentRun = 0
+    private val launcher = MomentLauncher(client)
+
+    private val _momentProblems = MutableSharedFlow<MomentProblem>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val momentProblems: SharedFlow<MomentProblem> = _momentProblems.asSharedFlow()
 
     // ------------------------------------------------------------------ session state
 
     var zone by mutableStateOf(Zone.MAIN)
+
+    /** False while Android keeps the app away from the home network (see [LocalNetwork]). */
+    var networkAllowed by mutableStateOf(LocalNetwork.isAllowed(app))
+        private set
 
     var isDiscovering by mutableStateOf(false)
         private set
@@ -73,6 +90,15 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     fun onForeground() {
         backgroundJob?.cancel()
         backgroundJob = null
+        // The user may have changed the permission in the system settings meanwhile.
+        networkAllowed = LocalNetwork.isAllowed(app)
+        connectIfNeeded()
+        client.checkLink()
+    }
+
+    /** The user answered the permission question. */
+    fun onNetworkAnswer() {
+        networkAllowed = LocalNetwork.isAllowed(app)
         connectIfNeeded()
     }
 
@@ -87,11 +113,12 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun connectIfNeeded() {
         val p = activeProfile ?: return
-        if (!client.isLinkActive) client.connect(p.host, p.port)
+        if (networkAllowed && !client.isLinkActive) client.connect(p.host, p.port)
     }
 
     fun reconnect() {
         val p = activeProfile ?: return
+        if (!networkAllowed) return
         client.connect(p.host, p.port)
     }
 
@@ -142,7 +169,7 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     // ------------------------------------------------------------------ discovery
 
     fun startDiscovery() {
-        if (isDiscovering) return
+        if (isDiscovering || !networkAllowed) return
         isDiscovering = true
         discovered = emptyList()
         discoveryJob = viewModelScope.launch {
@@ -243,39 +270,28 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     fun currentMoment(s: AvrState): Moment? =
         if (!s.mainReady) null else Moments.current(moments, lastStartedMomentId, s.input, s.listeningMode)
 
-    /**
-     * Sets the receiver up for [m]: switches it on if needed, then input, listening mode, volume and
-     * Zone 2. Commands are spaced out so that the receiver takes each one.
-     */
+    /** Sets the receiver up for [m], switching it on if needed. What goes wrong comes out of [momentProblems]. */
     fun startMoment(m: Moment) {
-        lastStartedMomentId = m.id
         momentJob?.cancel()
+        val run = ++momentRun
+        val before = lastStartedMomentId
+        startingMomentId = m.id
+        lastStartedMomentId = m.id
         momentJob = viewModelScope.launch {
-            val c = client
-            if (c.state.value.power != true) {
-                c.powerOn()
-                withTimeoutOrNull(POWER_ON_WAIT) { c.state.first { it.power == true } } ?: return@launch
-                delay(AFTER_POWER_ON)
-            }
-            c.selectInput(m.input)
-            delay(STEP)
-            m.listeningMode?.let {
-                c.setListeningMode(it)
-                delay(STEP)
-            }
-            m.volume?.let { c.setVolume(it.coerceAtMost(activeProfile?.maxVolume ?: Catalog.MAIN_VOLUME_ZERO_DB)) }
-            if (m.zone2) {
-                if (c.state.value.zone2Power != true) {
-                    delay(STEP)
-                    c.zone2PowerOn()
-                    delay(AFTER_POWER_ON)
-                }
-                m.zone2Input?.let {
-                    delay(STEP)
-                    c.selectZone2Input(it)
-                }
-            }
+            val outcome = launcher.start(m)
+            // A newer moment, or the user, took over in the meantime.
+            if (run != momentRun) return@launch
+            startingMomentId = null
+            if (outcome !is MomentOutcome.Started) lastStartedMomentId = before
+            if (outcome != MomentOutcome.Started()) _momentProblems.tryEmit(MomentProblem(m, outcome))
         }
+    }
+
+    /** The user does something else: the rest of the moment must not come on top of it. */
+    private fun stopStartingMoment() {
+        momentRun++
+        momentJob?.cancel()
+        startingMomentId = null
     }
 
     fun saveMoment(m: Moment) {
@@ -303,9 +319,19 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     fun togglePower(zone: Zone) {
         val s = client.state.value
         when (zone) {
-            Zone.MAIN -> if (s.power == true) client.powerOff() else client.powerOn()
+            Zone.MAIN -> {
+                stopStartingMoment()
+                if (s.power == true) client.powerOff() else client.powerOn()
+            }
             Zone.ZONE2 -> if (s.zone2Power == true) client.zone2PowerOff() else client.zone2PowerOn()
         }
+    }
+
+    fun turnEverythingOff() {
+        stopStartingMoment()
+        val s = client.state.value
+        if (s.zone2Power == true) client.zone2PowerOff()
+        if (s.power == true) client.powerOff()
     }
 
     fun volumeStep(zone: Zone, up: Boolean) = when (zone) {
@@ -328,7 +354,11 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun selectSource(zone: Zone, id: String) = when (zone) {
         // Picking a source by hand ends the moment started from here.
-        Zone.MAIN -> { lastStartedMomentId = null; client.selectInput(id) }
+        Zone.MAIN -> {
+            stopStartingMoment()
+            lastStartedMomentId = null
+            client.selectInput(id)
+        }
         Zone.ZONE2 -> client.selectZone2Input(id)
     }
 
@@ -350,8 +380,5 @@ class AvrViewModel(private val app: Application) : AndroidViewModel(app) {
     private companion object {
         val BACKGROUND_GRACE = 20.seconds
         val WAKE_TO_CONNECT = 8.seconds
-        val POWER_ON_WAIT = 15.seconds
-        val AFTER_POWER_ON = 1500.milliseconds
-        val STEP = 350.milliseconds
     }
 }

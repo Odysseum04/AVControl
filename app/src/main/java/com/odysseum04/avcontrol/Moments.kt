@@ -31,12 +31,16 @@ data class Moment(
 )
 
 object Moments {
-    /** What a new install starts with: one moment per common use of a living-room receiver. */
+    /**
+     * What a new install starts with: one moment per common use of a living-room receiver. The game console is on
+     * HDMI 4 because it is the first free HDMI socket of a VSX-922: as delivered, IN 1 to IN 3 are the DVD, SAT/CBL
+     * and DVR/BDR inputs, and there is no input called HDMI 1.
+     */
     val defaults: List<Moment> = listOf(
         Moment(id = "film", name = "Film", input = "25", listeningMode = "0006", volume = 111, color = MomentColor.INDIGO, icon = MomentIcon.MOVIE, shape = 0),
         Moment(id = "music", name = "Musique", input = "44", listeningMode = "0009", color = MomentColor.PINK, icon = MomentIcon.MUSIC, shape = 1),
         Moment(id = "tv", name = "TV", input = "05", volume = 101, color = MomentColor.BLUE, icon = MomentIcon.TV, shape = 2),
-        Moment(id = "game", name = "Jeu", input = "19", color = MomentColor.GREEN, icon = MomentIcon.GAME, shape = 3),
+        Moment(id = "game", name = "Jeu", input = "22", color = MomentColor.GREEN, icon = MomentIcon.GAME, shape = 3),
         Moment(id = "radio", name = "Radio", input = "02", listeningMode = "0009", color = MomentColor.ORANGE, icon = MomentIcon.RADIO, shape = 4),
     )
 

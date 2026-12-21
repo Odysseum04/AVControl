@@ -111,6 +111,27 @@ object Catalog {
         "0113" to "Phones surround", "0151" to "Auto level control",
     )
 
+    /** Pro Logic II, set directly. Offered for moments, next to "Standard" which picks one by itself. */
+    val proLogicModes: List<Pair<String, String>> = listOf("0013" to "PLII Movie", "0014" to "PLII Music")
+
+    /** What a moment can set. */
+    val momentModes: List<Pair<String, String>> = standardModes + proLogicModes + advancedModes
+
+    /** What the receiver reports while it is in "Standard": Pro Logic and its variants, or plain multichannel decoding. */
+    private val standardReports = setOf(
+        "0010", "0012", "0013", "0014", "0015", "0016", "0017", "0018", "0019", "0020", "0031", "0032", "0033",
+        "0021", "0022", "0023", "0024", "0025", "0026", "0027", "0030", "0034", "0035", "0036",
+    )
+
+    /**
+     * True when the receiver, reporting [reported], already plays in the mode [wanted]. "Standard" steps to the next
+     * Pro Logic mode each time it is sent, so sending it again would change the sound.
+     */
+    fun isModeActive(wanted: String, reported: String?): Boolean =
+        reported != null && (reported == wanted || (wanted == STANDARD_MODE && reported in standardReports))
+
+    private const val STANDARD_MODE = "0010"
+
     fun modeName(id: String): String =
         (standardModes + advancedModes).firstOrNull { it.first == id }?.second ?: otherModeNames[id] ?: "Mode $id"
 
@@ -143,6 +164,35 @@ object Catalog {
     val phaseControlCodes = listOf("0", "1")
     val dialogEnhancementCodes = listOf("0", "1", "2", "3", "4", "5")
     val mcaccMemories = (1..6).map { "$it" }
+
+    // ------------------------------------------------------------------ answers
+
+    private val queryAnswers = mapOf(
+        "?P" to "PWR", "?V" to "VOL", "?M" to "MUT", "?F" to "FN", "?S" to "SR", "?FL" to "FL",
+        "?AP" to "APR", "?ZV" to "ZV", "?Z2M" to "Z2MUT", "?ZS" to "Z2F",
+        "?TO" to "TO", "?BA" to "BA", "?TR" to "TR", "?PR" to "PR", "?FR" to "FR", "?TQ" to "TQ",
+        "?IS" to "IS", "?MC" to "MC", "?ATA" to "ATA", "?ATC" to "ATC", "?ATH" to "ATH", "?ATW" to "ATW",
+        "?GAH" to "GBH", "?GAI" to "GBI",
+    )
+
+    private val actionAnswers = mapOf(
+        "PO" to "PWR", "PF" to "PWR", "MO" to "MUT", "MF" to "MUT", "VU" to "VOL", "VD" to "VOL",
+        "APO" to "APR", "APF" to "APR", "Z2MO" to "Z2MUT", "Z2MF" to "Z2MUT", "ZU" to "ZV", "ZD" to "ZV",
+        "TFI" to "FR", "TFD" to "FR", "TPI" to "PR", "TPD" to "PR",
+        "CUP" to "R", "CDN" to "R", "CLE" to "R", "CRI" to "R", "CEN" to "R", "CRT" to "R", "HM" to "HM",
+    )
+
+    /** Commands made of a parameter and a suffix, longest suffix first: "05FN", "0006SR", "B04PR". */
+    private val suffixAnswers = listOf(
+        "ATA" to "ATA", "ATC" to "ATC", "ATH" to "ATH", "ATW" to "ATW",
+        "FN" to "FN", "SR" to "SR", "VL" to "VOL", "ZV" to "ZV", "ZS" to "Z2F", "TO" to "TO", "BA" to "BA", "TR" to "TR",
+        "PR" to "PR", "TN" to "FR", "IS" to "IS", "MC" to "MC", "NW" to "NXA", "IP" to "IQA", "BT" to "BUA",
+    )
+
+    /** How the line that answers [command] starts, or `null` when the app does not know the command. */
+    fun answerPrefix(command: String): String? =
+        queryAnswers[command] ?: actionAnswers[command]
+            ?: if (command.startsWith("?")) null else suffixAnswers.firstOrNull { (suffix, _) -> command.length > suffix.length && command.endsWith(suffix) }?.second
 
     // ------------------------------------------------------------------ tuner
 

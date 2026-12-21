@@ -12,10 +12,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,8 @@ import com.odysseum04.avcontrol.AvrEvent
 import com.odysseum04.avcontrol.AvrState
 import com.odysseum04.avcontrol.AvrViewModel
 import com.odysseum04.avcontrol.MomentColor
+import com.odysseum04.avcontrol.MomentOutcome
+import com.odysseum04.avcontrol.MomentPart
 import com.odysseum04.avcontrol.R
 import com.odysseum04.avcontrol.ui.screens.ConsoleScreen
 import com.odysseum04.avcontrol.ui.screens.HomeScreen
@@ -48,6 +52,7 @@ import com.odysseum04.avcontrol.ui.screens.SourcesEditorScreen
 import com.odysseum04.avcontrol.ui.screens.WelcomeScreen
 import com.odysseum04.avcontrol.ui.theme.Av
 import com.odysseum04.avcontrol.ui.theme.AvTheme
+import kotlinx.coroutines.flow.collectLatest
 
 /** Pages opened over the home screen, kept as a stack so that Back retraces the way in. */
 private object Route {
@@ -94,10 +99,30 @@ private fun Pages(vm: AvrViewModel, state: AvrState) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
+    // Only the latest news matters: a new message replaces the one on screen.
     LaunchedEffect(Unit) {
-        vm.client.events.collect { e ->
+        vm.client.events.collectLatest { e ->
             when (e) {
-                is AvrEvent.Rejected -> snackbar.showSnackbar(resources.getString(R.string.command_rejected, e.code))
+                is AvrEvent.Rejected -> snackbar.showSnackbar(
+                    if (e.command.endsWith("FN")) resources.getString(R.string.input_rejected, vm.sourceName(e.command.removeSuffix("FN")))
+                    else resources.getString(R.string.command_rejected, e.code)
+                )
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        vm.momentProblems.collectLatest { (moment, outcome) ->
+            val (text, action) = when (outcome) {
+                is MomentOutcome.InputRefused ->
+                    resources.getString(R.string.moment_input_refused, vm.sourceName(outcome.input), moment.name) to resources.getString(R.string.moment_change_source)
+                MomentOutcome.NoAnswer -> resources.getString(R.string.moment_no_answer, moment.name) to resources.getString(R.string.retry_now)
+                is MomentOutcome.Started -> resources.getString(
+                    if (MomentPart.LISTENING_MODE in outcome.refused) R.string.moment_mode_refused else R.string.moment_zone2_refused,
+                    moment.name,
+                ) to null
+            }
+            if (snackbar.showSnackbar(text, action, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                if (outcome is MomentOutcome.InputRefused) stack.add(Route.edit(moment.id)) else vm.startMoment(moment)
             }
         }
     }
@@ -147,7 +172,7 @@ private fun Pages(vm: AvrViewModel, state: AvrState) {
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = if (route == null) 150.dp else 16.dp),
-        ) { Snackbar(it, containerColor = c.text, contentColor = c.bg, shape = CircleShape) }
+        ) { Snackbar(it, containerColor = c.text, contentColor = c.bg, actionColor = c.container, shape = RoundedCornerShape(24.dp)) }
     }
 
     if (showReceivers) ReceiversSheet(vm, onDismiss = { showReceivers = false })
