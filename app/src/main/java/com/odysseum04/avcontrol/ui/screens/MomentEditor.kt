@@ -294,7 +294,7 @@ fun MomentEditorScreen(vm: AvrViewModel, momentId: String?, onClose: () -> Unit)
             }
             Picker.MODE -> {
                 val modes = listOf<Pair<String?, String>>(null to stringResource(R.string.keep_current)) +
-                    (Catalog.standardModes + Catalog.advancedModes).map { (code, _) -> code to modeLabel(code) }
+                    Catalog.momentModes.map { (code, _) -> code to modeLabel(code) }
                 ChoiceSheet(stringResource(R.string.section_listening_mode), modes, mode, { mode = it }) { picker = null }
             }
             Picker.ZONE2_SOURCE -> {

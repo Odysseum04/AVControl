@@ -4,7 +4,7 @@ Télécommande Android pour amplis Pioneer pilotables en réseau (développée e
 
 ## Fonctions
 
-- **Moments** : un geste pour lancer une scène (source, mode d'écoute, volume, zone 2). Chaque moment a sa forme, sa couleur et son icône, et l'interface prend la couleur du moment en cours. Création et modification depuis l'accueil (appui long sur une tuile).
+- **Moments** : un geste pour lancer une scène (source, mode d'écoute, volume, zone 2). Chaque moment a sa forme, sa couleur et son icône, et l'interface prend la couleur du moment en cours. Création et modification depuis l'accueil (appui long sur une tuile). La tuile indique le lancement jusqu'à la confirmation de l'ampli, et l'app dit quelle entrée il refuse.
 - **Découverte automatique** de l'ampli sur le Wi-Fi (SSDP/UPnP, puis vérification par une commande `?P`), ou saisie manuelle de l'adresse.
 - **Pièce principale et zone 2** : marche/veille, volume (curseur, boutons +/− maintenus, bouton muet), choix de la source.
 - **Limite de volume** par ampli : l'app n'envoie jamais de valeur au-dessus.
@@ -18,10 +18,12 @@ Télécommande Android pour amplis Pioneer pilotables en réseau (développée e
 
 ## Compiler
 
+L'app s'installe à partir d'Android 8 (API 26).
+
 Prérequis : Android Studio récent (AGP 9.5), JDK 25 pour le daemon Gradle, SDK Android 37.1.
 
 ```bash
-./gradlew :app:testDebugUnitTest   # tests unitaires (protocole, parsing)
+./gradlew :app:testDebugUnitTest   # tests unitaires (protocole, parsing, session avec un faux ampli)
 ./gradlew :app:assembleDebug       # APK de debug
 ./gradlew :app:assembleRelease     # APK de release minifié (à signer)
 ```
@@ -31,17 +33,26 @@ Prérequis : Android Studio récent (AGP 9.5), JDK 25 pour le daemon Gradle, SDK
 | Fichier | Rôle |
 | --- | --- |
 | `Catalog.kt` | Connaissance du protocole : sources, modes, conversions dB, parsing des réponses. Pur, testé. |
-| `AvrClient.kt` | Session TCP avec l'ampli : file de commandes, lecture des réponses, état, reconnexion automatique. |
+| `AvrClient.kt` | Session TCP avec l'ampli : envoi des commandes, lecture des réponses, état, reconnexion automatique. |
+| `CommandQueue.kt` | Ordre d'envoi : les actions passent avant les requêtes, un nouveau volume remplace celui qui attend. |
+| `MomentLauncher.kt` | Lance un moment étape par étape, en attendant la confirmation de l'ampli. |
+| `LocalNetwork.kt` | Autorisation d'accès au réseau local demandée par Android 17. |
 | `DeviceDiscovery.kt` | Découverte SSDP, test de connexion, Wake-on-LAN. |
 | `SettingsStore.kt` | Préférences et amplis enregistrés (compatibles avec la première version de l'app). |
 | `Moments.kt` | Moments (scènes) : modèle, moments par défaut, sauvegarde JSON. |
-| `AvrViewModel.kt` | Relie l'UI au client et aux réglages, lance les moments. |
+| `AvrViewModel.kt` | Relie l'UI au client et aux réglages. |
 | `ui/theme` | Palettes claires et sombres de chaque couleur de moment (contraste vérifié par les tests), typographie Google Sans. |
 | `ui/components` | Tuiles et formes des moments, curseur de volume, boutons, sélecteurs, feuilles. |
 | `ui/screens` | Écrans : accueil, feuilles Son / Menu ampli / Pièces, éditeur de moments, réglages, mode simple, console, éditeur de sources. |
 
 ## Notes sur le protocole
 
-- Les commandes sont envoyées une par une, séparées d'environ 80 ms, terminées par `\r`. Un `\r` seul est envoyé à la connexion pour réveiller le module réseau.
+- Les commandes sont envoyées une par une, terminées par `\r`. Chacune attend la réponse à la précédente (300 ms au plus), pour qu'une erreur soit toujours attribuée à la bonne commande.
+- En veille, l'ampli n'utilise le premier `\r` que pour se réveiller : l'app envoie un `\r` seul, attend 120 ms, puis envoie la commande.
+- `B00` veut dire « occupé » : la commande est renvoyée une seconde plus tard, cinq essais au plus.
+- Les boutons + et − envoient le niveau à atteindre (`VL`) et non `VU`/`VD`, pour ne jamais dépasser la limite de volume quand on les maintient.
+- `0010SR` (Standard) peut passer au mode Pro Logic suivant à chaque envoi : un moment ne l'envoie que si l'ampli est dans un autre mode.
+- D'après son manuel (p. 34), le VSX-922 n'a pas d'entrée HDMI 1, 2 ou 3 : d'origine, les prises IN 1 à IN 3 s'appellent DVD, SAT/CBL et DVR/BDR. L'ampli devrait donc refuser `19FN` à `21FN` (`E04` ou `E06`), ce qui reste à vérifier sur l'appareil.
+- Toutes les 20 s, et au retour dans l'app, l'app demande `?P`. Sans réponse à deux demandes, elle considère la liaison perdue et se reconnecte.
 - L'app se déconnecte 20 s après être passée en arrière-plan : l'ampli n'accepte que quelques connexions simultanées.
-- Les codes `E02`/`E04`/`E06` renvoyés après une action s'affichent en bas de l'écran ; ceux renvoyés après une requête `?…` sont ignorés (fonction non disponible pour la source en cours).
+- Les codes d'erreur (`E02`, `E04`, `E06`…) renvoyés après une action s'affichent en bas de l'écran ; ceux renvoyés après une requête `?…` sont ignorés (fonction non disponible pour la source en cours).

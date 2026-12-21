@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -80,8 +81,8 @@ fun momentSummary(vm: AvrViewModel, m: Moment): String = listOfNotNull(
 fun tileSummary(vm: AvrViewModel, m: Moment, large: Boolean): String =
     if (large) momentSummary(vm, m) else vm.sourceName(m.input)
 
-/** How a tile shows on the home screen. */
-enum class TileState { IDLE, ACTIVE, START }
+/** How a tile shows on the home screen. STARTING lasts until the receiver has confirmed the moment. */
+enum class TileState { IDLE, ACTIVE, START, STARTING }
 
 /**
  * A moment on the home screen: its shape and icon, its name and what it sets. The moment in
@@ -113,6 +114,7 @@ fun MomentTile(
     }
     val corner = if (large) 36.dp else 28.dp
     val inProgress = stringResource(R.string.moment_in_progress)
+    val starting = stringResource(R.string.moment_starting)
     Box(
         modifier
             .height(if (large) 166.dp else 138.dp)
@@ -126,7 +128,10 @@ fun MomentTile(
                 onLongClickLabel = stringResource(R.string.edit_moment),
                 onLongClick = onEdit,
             ) { press(); onStart() }
-            .semantics { if (active) stateDescription = inProgress }
+            .semantics {
+                if (active) stateDescription = inProgress
+                if (state == TileState.STARTING) stateDescription = starting
+            }
             .padding(if (large) 18.dp else 14.dp),
     ) {
         MomentGlyph(
@@ -184,6 +189,11 @@ fun MomentTile(
             ) {
                 Icon(Icons.Rounded.PowerSettingsNew, null, tint = p.deep, modifier = Modifier.size(18.dp))
             }
+            TileState.STARTING -> CircularProgressIndicator(
+                color = fg,
+                strokeWidth = 3.dp,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp).size(24.dp),
+            )
             TileState.IDLE -> {}
         }
     }
@@ -235,6 +245,7 @@ fun MomentGrid(
 fun MomentStrip(
     moments: List<Moment>,
     currentId: String?,
+    startingId: String?,
     modifier: Modifier = Modifier,
     onStart: (Moment) -> Unit,
 ) {
@@ -246,6 +257,7 @@ fun MomentStrip(
         listState.reveal(moments.indexOfFirst { it.id == currentId }, margin)
     }
     val inProgress = stringResource(R.string.moment_in_progress)
+    val starting = stringResource(R.string.moment_starting)
     val startLabel = stringResource(R.string.moment_start)
     LazyRow(
         modifier,
@@ -267,11 +279,16 @@ fun MomentStrip(
                     .semantics {
                         contentDescription = m.name
                         if (on) stateDescription = inProgress
+                        if (m.id == startingId) stateDescription = starting
                     }
                     .padding(start = 9.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(26.dp).clip(momentShape(m.shape)).background(if (on) p.hue else p.deep))
+                if (m.id == startingId) {
+                    CircularProgressIndicator(color = p.deep, strokeWidth = 3.dp, modifier = Modifier.padding(2.dp).size(22.dp))
+                } else {
+                    Box(Modifier.size(26.dp).clip(momentShape(m.shape)).background(if (on) p.hue else p.deep))
+                }
                 Spacer(Modifier.width(8.dp))
                 Text(m.name, style = MaterialTheme.typography.labelLarge, color = p.deep, maxLines = 1)
             }

@@ -23,6 +23,10 @@
     <string name="conn_idle_body">L\'app se déconnecte en arrière-plan pour libérer l\'ampli. Elle se reconnecte à votre retour.</string>
     <string name="retry_now">Réessayer</string>
     <string name="command_rejected">L\'ampli ne peut pas faire ça pour l\'instant (%1$s)</string>
+    <string name="input_rejected">L\'ampli refuse l\'entrée %1$s.</string>
+    <string name="network_access_title">Accès au réseau local</string>
+    <string name="network_access_body">Android demande votre accord pour que l\'app puisse joindre l\'ampli sur votre Wi-Fi. Sans lui, elle ne peut rien piloter.</string>
+    <string name="network_access_allow">Autoriser</string>
 
     <!-- Télécommande -->
     <string name="zone_2">Zone 2</string>
@@ -179,6 +183,12 @@
     <string name="home_status_on_zone2">Allumé, avec la zone 2</string>
     <string name="home_status_standby_zone2">En veille, zone 2 allumée</string>
     <string name="moment_in_progress">En cours</string>
+    <string name="moment_starting">Lancement…</string>
+    <string name="moment_input_refused">L\'ampli refuse l\'entrée %1$s. Pour « %2$s », choisissez celle où l\'appareil est branché.</string>
+    <string name="moment_change_source">Modifier</string>
+    <string name="moment_no_answer">L\'ampli n\'a pas lancé « %1$s ».</string>
+    <string name="moment_mode_refused">« %1$s » est lancé, mais l\'ampli refuse son mode d\'écoute pour ce signal.</string>
+    <string name="moment_zone2_refused">« %1$s » est lancé, mais la zone 2 n\'a pas suivi.</string>
     <string name="moment_start">Lancer</string>
     <string name="moment_zone2_short">zone 2</string>
     <string name="create_moment">Créer un moment</string>
