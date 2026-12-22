@@ -26,6 +26,10 @@
     <string name="conn_idle_body">The app disconnects in the background to free the receiver. It reconnects when you come back.</string>
     <string name="retry_now">Try again</string>
     <string name="command_rejected">The receiver can\'t do that right now (%1$s)</string>
+    <string name="input_rejected">The receiver refuses the %1$s input.</string>
+    <string name="network_access_title">Local network access</string>
+    <string name="network_access_body">Android needs your consent before the app can reach the receiver on your Wi-Fi. Without it, the app cannot control anything.</string>
+    <string name="network_access_allow">Allow</string>
 
     <!-- Remote -->
     <string name="zone_2">Zone 2</string>
@@ -182,6 +186,12 @@
     <string name="home_status_on_zone2">On, with Zone 2</string>
     <string name="home_status_standby_zone2">Standby, Zone 2 on</string>
     <string name="moment_in_progress">Playing</string>
+    <string name="moment_starting">Starting…</string>
+    <string name="moment_input_refused">The receiver refuses the %1$s input. For “%2$s”, pick the one your device is plugged into.</string>
+    <string name="moment_change_source">Edit</string>
+    <string name="moment_no_answer">The receiver did not start “%1$s”.</string>
+    <string name="moment_mode_refused">“%1$s” is on, but the receiver refuses its listening mode for this signal.</string>
+    <string name="moment_zone2_refused">“%1$s” is on, but Zone 2 did not follow.</string>
     <string name="moment_start">Start</string>
     <string name="moment_zone2_short">Zone 2</string>
     <string name="create_moment">Create a moment</string>

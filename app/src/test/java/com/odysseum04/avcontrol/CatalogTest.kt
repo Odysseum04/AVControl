@@ -3,6 +3,7 @@ package com.odysseum04.avcontrol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -229,5 +230,36 @@ class CatalogTest {
         assertEquals(listOf("0", "1"), Catalog.phaseControlCodes)
         assertEquals(6, Catalog.mcaccMemories.size)
         assertEquals(6, Catalog.dialogEnhancementCodes.size)
+    }
+
+    @Test
+    fun standardIsActiveInAnyOfItsProLogicModes() {
+        assertTrue(Catalog.isModeActive("0010", "0013"))
+        assertTrue(Catalog.isModeActive("0010", "0010"))
+        assertTrue(Catalog.isModeActive("0006", "0006"))
+        assertFalse(Catalog.isModeActive("0010", "0006"))
+        // A mode picked for itself is not the same as "Standard".
+        assertFalse(Catalog.isModeActive("0013", "0014"))
+        assertFalse(Catalog.isModeActive("0010", null))
+    }
+
+    @Test
+    fun everyModeOfferedForMomentsHasAName() {
+        assertEquals(Catalog.momentModes.size, Catalog.momentModes.map { it.first }.toSet().size)
+        Catalog.momentModes.forEach { (code, _) -> assertFalse(code, Catalog.modeName(code).startsWith("Mode ")) }
+    }
+
+    @Test
+    fun knowsWhichLineAnswersACommand() {
+        assertEquals("FN", Catalog.answerPrefix("22FN"))
+        assertEquals("SR", Catalog.answerPrefix("0006SR"))
+        assertEquals("VOL", Catalog.answerPrefix("101VL"))
+        assertEquals("PWR", Catalog.answerPrefix("PO"))
+        assertEquals("APR", Catalog.answerPrefix("APO"))
+        assertEquals("Z2F", Catalog.answerPrefix("05ZS"))
+        assertEquals("PR", Catalog.answerPrefix("B04PR"))
+        assertEquals("VOL", Catalog.answerPrefix("?V"))
+        assertNull(Catalog.answerPrefix("?XYZ"))
+        assertNull(Catalog.answerPrefix("FN"))
     }
 }

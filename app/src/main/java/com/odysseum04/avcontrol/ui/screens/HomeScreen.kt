@@ -248,7 +248,7 @@ private fun PlayingView(vm: AvrViewModel, s: AvrState, onEditMoment: (String?) -
         val player = Catalog.isTuner(input) || Catalog.transportFor(input) != null
         if (player) {
             if (vm.moments.isNotEmpty()) {
-                MomentStrip(vm.moments, current?.id, Modifier.padding(top = 16.dp)) { vm.startMoment(it) }
+                MomentStrip(vm.moments, current?.id, vm.startingMomentId, Modifier.padding(top = 16.dp)) { vm.startMoment(it) }
             }
             if (Catalog.isTuner(input)) RadioPanel(vm, s) else MusicPanel(vm, s)
             Spacer(Modifier.height(28.dp))
@@ -256,7 +256,13 @@ private fun PlayingView(vm: AvrViewModel, s: AvrState, onEditMoment: (String?) -
             Hero(vm, s, current, onSound)
             MomentGrid(
                 moments = vm.moments,
-                stateOf = { if (it.id == current?.id) TileState.ACTIVE else TileState.IDLE },
+                stateOf = {
+                    when (it.id) {
+                        vm.startingMomentId -> TileState.STARTING
+                        current?.id -> TileState.ACTIVE
+                        else -> TileState.IDLE
+                    }
+                },
                 summaryOf = { m, large -> tileSummary(vm, m, large) },
                 modifier = Modifier.padding(top = 20.dp),
                 onStart = { vm.startMoment(it) },
@@ -751,7 +757,7 @@ private fun StandbyView(vm: AvrViewModel, s: AvrState, onEditMoment: (String?) -
         }
         MomentGrid(
             moments = vm.moments,
-            stateOf = { TileState.START },
+            stateOf = { if (it.id == vm.startingMomentId) TileState.STARTING else TileState.START },
             summaryOf = { m, large -> tileSummary(vm, m, large) },
             modifier = Modifier.padding(top = 20.dp),
             enabled = s.connected,
@@ -772,6 +778,10 @@ private fun StandbyView(vm: AvrViewModel, s: AvrState, onEditMoment: (String?) -
 /** Not connected: say why, and offer what can fix it. */
 @Composable
 internal fun OfflineView(vm: AvrViewModel, s: AvrState, onReceivers: () -> Unit) {
+    if (!vm.networkAllowed) {
+        NetworkAccessNotice(vm, Modifier.padding(start = 20.dp, end = 20.dp, top = 30.dp))
+        return
+    }
     val c = Av.colors
     val profile = vm.activeProfile
     val (title, body) = when (val l = s.link) {

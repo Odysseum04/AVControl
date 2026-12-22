@@ -381,10 +381,7 @@ fun RoomsSheet(vm: AvrViewModel, s: AvrState, onDismiss: () -> Unit) {
             icon = Icons.Rounded.PowerSettingsNew,
             enabled = s.connected && (s.power == true || s.zone2Power == true),
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        ) {
-            if (s.zone2Power == true) vm.client.zone2PowerOff()
-            if (s.power == true) vm.client.powerOff()
-        }
+        ) { vm.turnEverythingOff() }
     }
 }
 

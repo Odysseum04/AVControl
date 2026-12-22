@@ -42,6 +42,9 @@ object DeviceDiscovery {
     private const val SSDP_PORT = 1900
     private const val PING_COMMAND = "?P\r"
 
+    /** A receiver in standby only uses the first carriage return to wake up, then needs 100 ms (Pioneer "Notice 1"). */
+    private const val WAKE_DELAY_MS = 120L
+
     /**
      * Finds receivers on the local network: SSDP M-SEARCH, then the UPnP description of each
      * answer (manufacturer, model, friendly name, IP-control port), then a `?P` ping over TCP
@@ -301,9 +304,7 @@ object DeviceDiscovery {
                 socket.connect(InetSocketAddress(ip, port), timeoutMs)
                 socket.tcpNoDelay = true
 
-                val out = socket.getOutputStream()
-                out.write(PING_COMMAND.toByteArray(Charsets.US_ASCII))
-                out.flush()
+                sendPing(socket)
 
                 val input = socket.getInputStream()
                 val buf = ByteArray(256)
@@ -318,6 +319,15 @@ object DeviceDiscovery {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun sendPing(socket: Socket) {
+        val out = socket.getOutputStream()
+        out.write('\r'.code)
+        out.flush()
+        Thread.sleep(WAKE_DELAY_MS)
+        out.write(PING_COMMAND.toByteArray(Charsets.US_ASCII))
+        out.flush()
     }
 
     /**
@@ -337,6 +347,7 @@ object DeviceDiscovery {
                 trimmed.contains("Pioneer", ignoreCase = true)
     }
 
+    /** Whether something answers at [host], and its first words or the reason why not. */
     suspend fun testConnection(host: String, port: Int, timeoutMs: Int = 2000): Pair<Boolean, String> =
         withContext(Dispatchers.IO) {
             try {
@@ -345,24 +356,14 @@ object DeviceDiscovery {
                     s.connect(InetSocketAddress(host, port), timeoutMs)
                     s.tcpNoDelay = true
 
-                    s.getOutputStream().write(PING_COMMAND.toByteArray(Charsets.US_ASCII))
-                    s.getOutputStream().flush()
+                    sendPing(s)
 
                     val buf = ByteArray(256)
                     val n = s.getInputStream().read(buf)
-                    if (n > 0) {
-                        val reply = String(buf, 0, n, Charsets.US_ASCII).trim()
-                        if (isExpectedPioneerAnswer(reply)) {
-                            Pair(true, "Verified Pioneer receiver response: $reply")
-                        } else {
-                            Pair(true, "Connected, answered: $reply")
-                        }
-                    } else {
-                        Pair(true, "Connected to port $port (no answer to ping)")
-                    }
+                    Pair(true, if (n > 0) String(buf, 0, n, Charsets.US_ASCII).trim().lineSequence().first() else "")
                 }
             } catch (e: Exception) {
-                Pair(false, e.message ?: "Connection failed")
+                Pair(false, e.message ?: e.javaClass.simpleName)
             }
         }
 
