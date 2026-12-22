@@ -1,10 +1,8 @@
 <resources>
-    <!-- Window theme only: everything visible is drawn by Compose (see ui/theme/Theme.kt). -->
+    <!-- Window theme only: everything visible is drawn by Compose (see ui/theme/Theme.kt). Also in values-v31. -->
     <style name="Theme.AVControl" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowSplashScreenBackground">@color/window_background</item>
-        <item name="android:windowSplashScreenIconBackgroundColor">@color/avcontroler_background</item>
     </style>
 </resources>

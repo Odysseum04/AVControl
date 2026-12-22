@@ -1,0 +1,10 @@
+<resources>
+    <!-- Same as in values, plus the colours of the splash screen that Android 12 introduced. -->
+    <style name="Theme.AVControl" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/avcontroler_background</item>
+    </style>
+</resources>

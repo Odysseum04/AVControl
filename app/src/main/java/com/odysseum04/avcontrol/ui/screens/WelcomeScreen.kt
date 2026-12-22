@@ -37,7 +37,7 @@ fun WelcomeScreen(vm: AvrViewModel) {
     var manual by remember { mutableStateOf(false) }
 
     // Start looking straight away: on most home networks the receiver answers within a few seconds.
-    LaunchedEffect(Unit) { vm.startDiscovery() }
+    LaunchedEffect(vm.networkAllowed) { vm.startDiscovery() }
 
     Column(
         Modifier
@@ -63,6 +63,10 @@ fun WelcomeScreen(vm: AvrViewModel) {
             modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
         )
 
+        if (!vm.networkAllowed) {
+            NetworkAccessNotice(vm)
+            return@Column
+        }
         ReceiversGroup(vm, onPicked = {}, onEdit = {}, onAdd = { manual = true })
 
         Text(
