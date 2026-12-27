@@ -2,6 +2,8 @@
 
 Télécommande Android pour amplis Pioneer pilotables en réseau (développée et testée pour le **VSX-922**, compatible en principe avec les modèles Pioneer de la même génération qui acceptent les commandes texte sur le port 8102 ou 23).
 
+> Application non officielle et indépendante : elle n'est ni éditée, ni approuvée, ni sponsorisée par Pioneer.
+
 ## Fonctions
 
 - **Moments** : un geste pour lancer une scène (source, mode d'écoute, volume, zone 2). Chaque moment a sa forme, sa couleur et son icône, et l'interface prend la couleur du moment en cours. Création et modification depuis l'accueil (appui long sur une tuile). La tuile indique le lancement jusqu'à la confirmation de l'ampli, et l'app dit quelle entrée il refuse.
@@ -56,3 +58,11 @@ Prérequis : Android Studio récent (AGP 9.5), JDK 25 pour le daemon Gradle, SDK
 - Toutes les 20 s, et au retour dans l'app, l'app demande `?P`. Sans réponse à deux demandes, elle considère la liaison perdue et se reconnecte.
 - L'app se déconnecte 20 s après être passée en arrière-plan : l'ampli n'accepte que quelques connexions simultanées.
 - Les codes d'erreur (`E02`, `E04`, `E06`…) renvoyés après une action s'affichent en bas de l'écran ; ceux renvoyés après une requête `?…` sont ignorés (fonction non disponible pour la source en cours).
+
+## Mentions légales
+
+- **Marques** : Pioneer, MCACC, Dolby, DTS et les autres noms cités appartiennent à leurs propriétaires. Ils servent seulement à indiquer la compatibilité.
+- **Confidentialité** : l'app ne collecte aucune donnée, voir [PRIVACY.md](PRIVACY.md).
+- **Éléments tiers** : AndroidX, Jetpack Compose, icônes Material, Kotlin, Guava et JSpecify (licence Apache 2.0), police Google Sans Flex (SIL Open Font License 1.1). Les textes complets sont dans [`app/src/main/assets/licenses`](app/src/main/assets/licenses) et dans l'app (Réglages, À propos).
+- **Icône** : dessin original, créé pour l'app.
+- **Code** : aucune licence open source n'est accordée pour l'instant.

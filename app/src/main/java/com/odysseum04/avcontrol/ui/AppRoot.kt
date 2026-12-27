@@ -41,8 +41,11 @@ import com.odysseum04.avcontrol.MomentColor
 import com.odysseum04.avcontrol.MomentOutcome
 import com.odysseum04.avcontrol.MomentPart
 import com.odysseum04.avcontrol.R
+import com.odysseum04.avcontrol.ui.screens.AboutScreen
 import com.odysseum04.avcontrol.ui.screens.ConsoleScreen
 import com.odysseum04.avcontrol.ui.screens.HomeScreen
+import com.odysseum04.avcontrol.ui.screens.License
+import com.odysseum04.avcontrol.ui.screens.LicenseScreen
 import com.odysseum04.avcontrol.ui.screens.MomentEditorScreen
 import com.odysseum04.avcontrol.ui.screens.MomentsScreen
 import com.odysseum04.avcontrol.ui.screens.ReceiversSheet
@@ -60,9 +63,12 @@ private object Route {
     const val SOURCES = "sources"
     const val CONSOLE = "console"
     const val MOMENTS = "moments"
+    const val ABOUT = "about"
+    const val LICENSE = "license:"
     const val EDIT = "edit:"
 
     fun edit(momentId: String?) = EDIT + momentId.orEmpty()
+    fun license(license: License) = LICENSE + license.name
 }
 
 private val StackSaver = listSaver<SnapshotStateList<String>, String>(
@@ -158,9 +164,12 @@ private fun Pages(vm: AvrViewModel, state: AvrState) {
                         onOpenSources = { open(Route.SOURCES) },
                         onOpenMoments = { open(Route.MOMENTS) },
                         onOpenConsole = { open(Route.CONSOLE) },
+                        onOpenAbout = { open(Route.ABOUT) },
                     )
                     r == Route.SOURCES -> SourcesEditorScreen(vm, onBack = back)
                     r == Route.CONSOLE -> ConsoleScreen(vm, onBack = back)
+                    r == Route.ABOUT -> AboutScreen(onBack = back, onOpenLicense = { open(Route.license(it)) })
+                    r.startsWith(Route.LICENSE) -> LicenseScreen(License.valueOf(r.removePrefix(Route.LICENSE)), onBack = back)
                     r == Route.MOMENTS -> MomentsScreen(vm, onBack = back, onEdit = { open(Route.edit(it)) })
                     r.startsWith(Route.EDIT) -> MomentEditorScreen(vm, r.removePrefix(Route.EDIT).ifEmpty { null }, onClose = back)
                 }
