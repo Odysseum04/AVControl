@@ -171,7 +171,6 @@
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
     <string name="edit_sources_row_hint">Renommer ou masquer des entrées.</string>
-    <string name="version">Version</string>
     <string name="mode_stereo">Stéréo</string>
     <string name="mode_extended_stereo">Stéréo étendue</string>
     <string name="welcome_title">Trouvons votre ampli</string>
@@ -267,4 +266,19 @@
     <string name="mode_adv_game">Jeu avancé</string>
     <string name="mode_classical">Classique</string>
     <string name="mode_unplugged">Acoustique</string>
+
+    <!-- About, privacy and licences -->
+    <string name="about">À propos</string>
+    <string name="about_row_hint">Version %1$s, confidentialité et licences</string>
+    <string name="about_version">%1$s, version %2$s</string>
+    <string name="about_unofficial">Application non officielle</string>
+    <string name="about_unofficial_body">Cette application est indépendante. Elle n\'est ni éditée, ni approuvée, ni sponsorisée par Pioneer ou par une autre marque citée. Pioneer, MCACC, Dolby, DTS et les autres noms appartiennent à leurs propriétaires et servent seulement à indiquer la compatibilité.</string>
+    <string name="privacy">Confidentialité</string>
+    <string name="privacy_none">L\'application ne collecte aucune donnée et n\'envoie rien à son auteur. Elle n\'a ni publicité, ni suivi, ni compte. Elle communique seulement avec votre ampli, sur votre réseau domestique.</string>
+    <string name="privacy_stored">Vos amplis (nom, adresse), vos moments et vos réglages restent sur ce téléphone. Si la sauvegarde Android est activée, Android peut les copier sur votre compte Google. Désinstaller l\'application les efface du téléphone.</string>
+    <string name="privacy_contact">Questions : github.com/Odysseum04/AVControl/issues</string>
+    <string name="licenses">Licences</string>
+    <string name="license_libraries">Bibliothèques logicielles</string>
+    <string name="license_libraries_hint">AndroidX, Jetpack Compose, icônes Material, Kotlin, Guava, JSpecify. Licence Apache 2.0.</string>
+    <string name="license_font_hint">La police de l\'application. Licence SIL Open Font 1.1.</string>
 </resources>

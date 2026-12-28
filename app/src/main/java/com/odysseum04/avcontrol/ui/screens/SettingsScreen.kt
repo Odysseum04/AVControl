@@ -60,6 +60,7 @@ fun SettingsScreen(
     onOpenSources: () -> Unit,
     onOpenMoments: () -> Unit,
     onOpenConsole: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     var editing by remember { mutableStateOf<ReceiverProfile?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -181,11 +182,10 @@ fun SettingsScreen(
                 onClick = onOpenConsole,
             )
             NavRow(
-                stringResource(R.string.version),
-                subtitle = appVersion(context),
+                stringResource(R.string.about),
+                subtitle = stringResource(R.string.about_row_hint, appVersion(context)),
                 icon = Icons.Rounded.Info,
-                trailing = null,
-                onClick = null,
+                onClick = onOpenAbout,
             )
         }
     }
@@ -235,5 +235,5 @@ private fun VolumeLimit(current: Int, onSet: (Int) -> Unit) {
     }
 }
 
-private fun appVersion(context: android.content.Context): String =
+internal fun appVersion(context: android.content.Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"

@@ -174,7 +174,6 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="edit_sources_row_hint">Rename or hide inputs.</string>
-    <string name="version">Version</string>
     <string name="mode_stereo">Stereo</string>
     <string name="mode_extended_stereo">Extended stereo</string>
     <string name="welcome_title">Let\'s find your receiver</string>
@@ -269,4 +268,20 @@
     <string name="mode_adv_game">Adv. game</string>
     <string name="mode_classical">Classical</string>
     <string name="mode_unplugged">Unplugged</string>
+
+    <!-- About, privacy and licences -->
+    <string name="about">About</string>
+    <string name="about_row_hint">Version %1$s, privacy and licences</string>
+    <string name="about_version">%1$s, version %2$s</string>
+    <string name="about_unofficial">Unofficial app</string>
+    <string name="about_unofficial_body">This app is independent. It is not made, approved or sponsored by Pioneer or by any other brand it names. Pioneer, MCACC, Dolby, DTS and the other names belong to their owners and are only used to say what the app works with.</string>
+    <string name="privacy">Privacy</string>
+    <string name="privacy_none">The app collects no data and sends none to its author. It has no ads, no tracking and no account. It only talks to your receiver, over your home network.</string>
+    <string name="privacy_stored">Your receivers (name, address), moments and settings stay on this phone. If Android backup is on, Android may copy them to your Google account. Uninstalling the app erases them from the phone.</string>
+    <string name="privacy_contact">Questions: github.com/Odysseum04/AVControl/issues</string>
+    <string name="licenses">Licences</string>
+    <string name="license_libraries">Software libraries</string>
+    <string name="license_libraries_hint">AndroidX, Jetpack Compose, Material icons, Kotlin, Guava, JSpecify. Apache License 2.0.</string>
+    <string name="license_font" translatable="false">Google Sans Flex</string>
+    <string name="license_font_hint">The font of the app. SIL Open Font License 1.1.</string>
 </resources>
