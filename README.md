@@ -65,4 +65,4 @@ Prérequis : Android Studio récent (AGP 9.5), JDK 25 pour le daemon Gradle, SDK
 - **Confidentialité** : l'app ne collecte aucune donnée, voir [PRIVACY.md](PRIVACY.md).
 - **Éléments tiers** : AndroidX, Jetpack Compose, icônes Material, Kotlin, Guava et JSpecify (licence Apache 2.0), police Google Sans Flex (SIL Open Font License 1.1). Les textes complets sont dans [`app/src/main/assets/licenses`](app/src/main/assets/licenses) et dans l'app (Réglages, À propos).
 - **Icône** : dessin original, créé pour l'app.
-- **Code** : aucune licence open source n'est accordée pour l'instant.
+- **Code** : © 2026 Odysseum04, sous [PolyForm Strict License 1.0.0](LICENSE.md). Vous pouvez lire le code et utiliser l'app à des fins non commerciales. Vous ne pouvez ni la redistribuer, ni la modifier, ni créer une œuvre dérivée. Ce n'est donc pas une licence open source au sens strict. Elle ne s'applique pas aux éléments tiers ci-dessus, qui gardent leur propre licence.
